@@ -27,6 +27,8 @@ Explore Rayan’s projects and the places he grew up in. Walk to the exhibits, d
 
 Drag to rotate the camera. Use the home button to return to the plaza.
 
+The [production site](https://portfolio-world-three.vercel.app/) is public. Vercel preview links may require sign-in.
+
 ## Run locally
 
 ```sh
