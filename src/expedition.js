@@ -114,6 +114,7 @@ export function exploreDestination(W,name,returnHome,setView){
     W.animateAvatar(reduced?0:elapsed,reduced?0:gait,false,cupTime?1-cupTime/CHAI_SECONDS:null);
     if(vista)focus.set(...vista);else focus.set(pos.x,pos.y+1.28,pos.z);
     direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
+    const mobile=innerWidth<=720;
     let d=Math.max(4,Math.min(distance,78));
     if(vista===overhead)d=Math.min(345,distance*Math.max(mobile?1.45:1,1/camera.aspect));
     else if(vista)d*=Math.min(2.8,Math.max(1,1.33/camera.aspect));
@@ -132,7 +133,6 @@ export function exploreDestination(W,name,returnHome,setView){
     eye.y=Math.max(eye.y,height(eye.x,eye.z)+.7);
     eye.add(group.position);focus.add(group.position);
     // Keep the subject in the open part of the frame beside the journal.
-    const mobile=innerWidth<=720;
     const offsetX=vista&&!mobile?-Math.min(157,Math.max(0,(innerWidth-innerHeight)*.33)):0;
     const offsetY=vista&&mobile?Math.min(106,innerHeight*.14):0;
     if(camera.view?.offsetX!==offsetX||camera.view?.offsetY!==offsetY||

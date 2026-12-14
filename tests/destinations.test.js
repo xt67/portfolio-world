@@ -30,3 +30,43 @@ test('all photo stops and tea counters are reachable from the airstrip',t=>{
     assert.ok(scene.getObjectByName('island-ground'));
   }
 });
+
+test('aerial mode can render, resize and return to street level',async t=>{
+  const {PerspectiveCamera,Scene}=await import('three');
+  const {exploreDestination}=await import('../src/expedition.js');
+  const controls=new Map();
+  const querySelector=key=>{
+    if(!controls.has(key))controls.set(key,{setAttribute(){},getAttribute:()=>''});
+    return controls.get(key);
+  };
+  const {center:[x,z]}=journeys.Qatar;
+  const group=new Group(),world=new Group();
+  group.position.set(x,0,z);
+  world.add(group);
+  const camera=new PerspectiveCamera(42,16/9,.1,1750);
+  const W={world,camera,avatar:new Group(),marker:{},town:{},scene:new Scene(),
+    regions:new Map([['Qatar',{group,height:()=>0,walkable:()=>true,tick(){}}]]),
+    lightRegion(){},animateAvatar(){},updateLight(){},renderer:{render(){}}};
+  W.scene.fog={};
+  globalThis.document={createElement:()=>({querySelector,setAttribute(){},remove(){}}),body:{append(){}},querySelector};
+  globalThis.matchMedia=()=>({matches:true});
+  t.after(()=>{
+    for(const key of ['innerWidth','innerHeight','document','matchMedia'])delete globalThis[key];
+  });
+  let view;
+  const trip=exploreDestination(W,'Qatar',()=>{},(...args)=>{view=args;});
+  for(const [width,height] of [[1920,1055],[390,844]]){
+    globalThis.innerWidth=width;
+    globalThis.innerHeight=height;
+    camera.aspect=width/height;
+    querySelector('.aerial').onclick();
+    trip.tick(.016,new Set(),...view);
+    assert.ok(camera.position.y>85);
+    querySelector('.aerial').onclick();
+    trip.tick(.016,new Set(),...view);
+    assert.ok(camera.position.y<6);
+  }
+  trip.dispose();
+  assert.equal(camera.view.enabled,false);
+});
+
