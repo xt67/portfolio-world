@@ -1,13 +1,15 @@
+import {neighbourhood} from './neighbourhood.js';
+import {streets} from './streets.js';
 import {makeRiverBoat} from './river-boat.js';
 import {WATER_Y,upstreamHeading} from './sailing.js';
 import {buildAircraft} from './aircraft.js';
 import {createAvatar} from './avatar.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {plantPaintedTrees,paintHouse,paintTownGround} from './art-direction.js';
+import {paintTownGround} from './art-direction.js';
 import {LAND,riverX,RIVER_HALF,BANK_HALF,bridges,bridgeDeckHeight,bridgePiers,roads,paths,locations,insideLand,terrainAllows,blockedByObjects,makeScenery,nearestRoad,canPlace} from './navigation.js';
 
 export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,interactables}) {
-  const roadY=.43;
+  const roadY=.39;
   function group(x,z,y=.3){const g=new T.Group();g.position.set(x,y,z);world.add(g);return g;}
   function action(object,id){object.userData.action=id;interactables.push(object);return object;}
   function ribbon(points,width,color,y){
@@ -25,22 +27,8 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   ribbon([...LAND,LAND[0]],2.4,0xc5b58a,.315);
   const riverPoints=[];for(let z=-90;z<=85;z+=.5)if(insideLand(riverX(z),z))riverPoints.push([riverX(z),z]);
   ribbon(riverPoints,BANK_HALF*2,0xc9b98d,.32);
-  const river=action(ribbon(riverPoints,RIVER_HALF*2,0x4c999e,.335),'river');
-  for(const r of paths)ribbon(r.points,r.width,0xc9b893,.36);
-  for(const r of roads){
-    const bridge=bridges.find(b=>r.points.every(([,z])=>z===b.z));
-    if(bridge){
-      for(const sign of [-1,1]){
-        const edge=bridge.x+sign*bridge.length/2;
-        ribbon([[edge,bridge.z],[bridge.x+sign*14,bridge.z]],r.width+1.3,0xb8ad8a,.37);
-        ribbon([[edge,bridge.z],[bridge.x+sign*14,bridge.z]],r.width,0x586260,roadY);
-      }
-      continue;
-    }
-    ribbon(r.points,r.width+1.3,0xb8ad8a,.37);ribbon(r.points,r.width,0x586260,roadY);
-    // A continuous strip joins every bend; markings share the same centreline.
-    if(r.width>=5)for(let i=3;i<r.points.length-2;i+=5){const [x,z]=r.points[i],b=r.points[i+1];const dash=box(world,.13,.018,1.6,x,.455,z,0xe8d6a7);dash.rotation.y=Math.atan2(b[0]-x,b[1]-z);}
-  }
+  const river=action(ribbon(riverPoints,RIVER_HALF*2,0x348c98,.335),'river');
+  streets(world);
   const deckRails=new Set(),underDeck=new Set();
   for(const b of bridges){
     function strip(x0,x1,yOffset,h,width,z,color){
@@ -53,7 +41,7 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
     for(let i=0;i<25;i++){
       const x=left+i;
       strip(x,x+1,-.12,.24,b.width,b.z,0xad9677);
-      strip(x,x+1,.007,.014,b.width-.65,b.z,0x646e6c);
+      strip(x,x+1,.007,.014,b.width-.65,b.z,0x47515a);
       if(i%4===0)strip(x,x+1,.022,.015,.12,b.z,0xf0dcaa);
       for(const side of [-1,1]){
         const z=b.z+side*(b.width/2-.15);
@@ -73,31 +61,8 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
 
   const scenery=makeScenery();
 
-  for(const h of scenery.houses){
-    const g=group(h.x,h.z);g.rotation.y=h.rotation;
-    const colors=[0xd7b08c,0xb9c6b0,0xd3a39d,0xb6c8c9,0xd0c1a0],color=colors[h.tint];
-    box(g,h.w,h.height,h.d,0,h.height/2,0,color);
-    // Mixed flat terraces, water tanks and awnings evoke a lived-in neighbourhood.
-    box(g,h.w+.35,.2,h.d+.35,0,h.height,0,0xddd2b2);
-    for(const x of [-h.w/2,h.w/2])box(g,.15,.55,h.d,x,h.height+.25,0,color);
-    box(g,h.w,.55,.15,0,h.height+.25,-h.d/2,color);
-    cyl(g,.55,.8,-h.w*.25,h.height+.6,-h.d*.2,0x415555,.55,10);
-    if(h.tint%3===1){const awning=box(g,h.w*.8,.1,1.05,0,h.height*.48,h.d/2+.45,0x70887b);awning.rotation.x=-.12;}
-    paintHouse(g,h);
-    if(h.tint===0||h.tint===2){
-      const y=h.height, x=h.w*.23;
-      box(g,1.35,1.5,1.18,x,y+.75,0,0xd6b997);
-      for(const side of [-1,1])box(g,.29,.84,.05,x+side*.27,y+.96,.61,0x5c615c);
-      box(g,1.55,.16,1.38,x,y+1.58,0,0xe7c8a0);
-    }else{
-      const y=h.height*.70;
-      box(g,h.w*.74,.14,.63,0,y,h.d/2+.18,0xa79176);
-      for(let j=0;j<9;j++)box(g,.045,.6,.045,(j-4)*h.w*.084,y+.33,h.d/2+.47,0x555c58);
-      box(g,h.w*.74,.07,.06,0,y+.64,h.d/2+.47,0x555c58);
-    }
-    g.children.forEach(m=>action(m,'look:House'));obstacles.push({x:h.x,z:h.z,r:h.r});
-  }
-  plantPaintedTrees(world,scenery.trees,action);
+  const district=neighbourhood(world,scenery,action);
+  for(const {x,z,r} of scenery.houses)obstacles.push({x,z,r});
   for(const t of scenery.trees)obstacles.push({x:t.x,z:t.z,r:.65*t.scale});
   const glass=new T.MeshStandardMaterial({color:0xf6d08b,emissive:0xffbe67,emissiveIntensity:0});
   const lens=new T.BoxGeometry(.45,.55,.45);
@@ -136,6 +101,15 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   box(gallery,13,.15,7,0,.12,0,0xd7c8a5);text(gallery,'THE PROJECT ARCADE',0,3.8,-1,11);
   for(let i=0;i<4;i++){box(gallery,2.5,2.8,1.2,-4.5+i*3,1.4,-1,0x3d5c59);action(box(gallery,2.15,1.3,.05,-4.5+i*3,2,-.36,[0x83c9ba,0xedb66b,0xa99ad4,0xa5c77a][i]),'gallery');text(gallery,['VISION','ROBOTICS','DATA','AI'][i],-4.5+i*3,2,-.3,1.8);}
 
+  for(const [g,w] of [[personal,12],[gallery,13]]){
+    box(g,w+.5,.26,7.2,0,4.35,0,0x306365);
+    box(g,w+.64,.12,7.34,0,4.55,0,0xc68d55);
+    for(const x of [-w/2+.18,w/2-.18]){
+      box(g,.32,4.3,.32,x,2.15,2.9,0xeee2c5);
+      box(g,.56,.53,.56,x,.3,2.9,0xb76c49);
+      obstacles.push({x:g.position.x+x,z:g.position.z+2.9,r:.28});
+    }
+  }
   const lab=group(place('lab').x,place('lab').z);
   box(lab,15,.18,11,0,.1,0,0xc8d6c6);box(lab,14,5,.3,0,2.5,-4,0xbed0ca);box(lab,14.5,.25,2,0,5,-3.5,0x568b86);
   for(const x of [-6.5,6.5])box(lab,.3,4.8,.3,x,2.4,3,0x568b86);
@@ -158,6 +132,12 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   for(const id of ['chai','tea2','tea3']){const l=place(id),tea=group(l.x,l.z);
   box(tea,4,1.4,2,0,.7,0,0x9f7450);box(tea,5,.18,3.5,0,3,0,0xd49e53);for(const x of [-2,2])box(tea,.12,3,.12,x,1.5,0,0x5d6854);text(tea,l.name.toUpperCase(),0,2.4,1,5);
   text(tea,id==='tea2'?'كرك  •  KARAK':'चाय  •  कड़क',0,.75,1.03,2.8,'#ffe5b4');
+  for(const side of [-1,1]){
+    box(tea,5.4,.16,2,0,3.33,side*.86,0xb95239).rotation.x=side*.31;
+    box(tea,.15,1.32,2.04,side*1.92,.73,0,0x723e31);
+    for(let j=0;j<4;j++)box(tea,.75,.05,.04,side*1.5,.4+j*.23,1.03,0xe5a357);
+  }
+  box(tea,5.6,.16,.24,0,3.68,0,0x763c33);
   for(let i=0;i<13;i++){const stripe=box(tea,.37,.065,1.1,-2.22+i*.37,2.91,1.35,i%2?0xb7634f:0xf1d398);stripe.rotation.x=.13;}
   for(let i=0;i<3;i++)cyl(tea,.13,.24,-.7+i*.6,1.55,.4,0xf2dbb8,.16,8);
   action(box(tea,1.1,.8,.1,0,1.7,1.05,0xad7848),id);obstacles.push({x:l.x,z:l.z,w:4,d:2});}bench(-56,6,-.7);
@@ -176,9 +156,9 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
     g.rotation.y=upstreamHeading(base);return {g,base,offset};
   }
   const boats=[boat(-18,0xb56b51,2.45),boat(49,0x477e85,0)];
-  const travelCar=car.clone();travelCar.scale.setScalar(1.25);travelCar.visible=false;world.add(travelCar);
+  const travelCar=car.clone();travelCar.scale.setScalar(1.08);travelCar.visible=false;world.add(travelCar);
   // Parked cars sit in reserved exhibit space, away from through roads.
-  const displayCar=car.clone();displayCar.position.set(18.5,.5,-8);displayCar.rotation.y=-.4;world.add(displayCar);obstacles.push({x:18.5,z:-8,r:1.5});
+  const displayCar=car.clone();displayCar.position.set(19.6,.32,-8);displayCar.rotation.y=-.4;world.add(displayCar);obstacles.push({x:19.6,z:-8,r:1.5});
   // Residents share a baked standing pose so each person needs one draw call.
   const residents=[
     {style:'shadow',skin:'#a67153',hair:'#332b26',accent:'#aa9b67'},
@@ -193,8 +173,11 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   });
   const people=[];
   for(const [i,l]of locations.entries()){
-    const g=group(l.x-3,l.z+4.7),resident=residents[i%2].clone();g.add(resident);action(resident,l.id);
-    obstacles.push({x:l.x-3,z:l.z+4.7,r:.46});people.push({g,l,i});
+    const spot=[-3,3,-4,4,-2,2].map(dx=>({x:l.x+dx,z:l.z+4.7})).find(p=>
+      nearestRoad(p.x,p.z,[...roads,...paths]).clearance>.85 && terrainAllows(p.x,p.z,1)&&!blockedByObjects(p.x,p.z,obstacles,.65));
+    if(!spot)continue;
+    const g=group(spot.x,spot.z,.32),resident=residents[i%2].clone();g.add(resident);action(resident,l.id);
+    obstacles.push({...spot,r:.46});people.push({g,l,i,resident});
   }
   // Direction signs make the winding road network legible without tidying its shape.
   for(const [x,z,label]of [[-30,-25,'LAB / AIRPORT'],[49,-24,'CCP QUARTER'],[-24,36,'ARCADE / OLD TOWN'],[18,34,'RIVERSIDE']]){if(!canPlace(x,z,.5,obstacles))continue;cyl(world,.08,2.4,x,1.5,z,0x5c6856,.08,7);box(world,4,.8,.15,x,2.7,z,0x315b54);text(world,label,x,2.7,z+.1,3.7,'#e6dfbd');}
@@ -222,12 +205,16 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   }
   function activate(id){if(id==='lab')labActive=true;if(id==='ccp')crewActive=true;return id==='lab'?labActive:crewActive;}
   function tick(dt,reduced){
-    elapsed+=dt;
+    elapsed+=dt;district.tick(reduced?0:elapsed);
     for(const b of boats){
       if(b===activeBoat)continue;
       b.g.position.y=WATER_Y+(reduced?0:.018*Math.sin(elapsed*1.5+b.base));
     }
-    if(!reduced){experiment.rotation.y+=dt*(labActive?2:.15);dish.rotation.y+=dt*(labActive?.7:.03);cat.rotation.y=Math.sin(elapsed*.4)*.25;for(const p of people)p.g.rotation.y=Math.sin(elapsed*.2+p.i)*.3;}
+    if(!reduced){experiment.rotation.y+=dt*(labActive?2:.15);dish.rotation.y+=dt*(labActive?.7:.03);cat.rotation.y=Math.sin(elapsed*.4)*.25;for(const p of people){
+        const t=elapsed+p.i*1.86;
+        p.g.rotation.y=Math.sin(t*.64)*.45;
+        p.resident.scale.y=1+.006*Math.sin(t*2.3);
+      }}
     neon.emissiveIntensity=crewActive?2:.4;
     if(flight){
       const t=Math.min(1,(performance.now()-flight.start)/(flight.duration*1000));
@@ -240,6 +227,15 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
     return flight;
   }
   const landObstacles=obstacles.filter(o=>!underDeck.has(o));
+  const cells=new Map(),key=(x,z)=>Math.floor(x/6)+100*Math.floor(z/6);
+  for(const o of landObstacles){
+    const w=(o.w?o.w/2:o.r)+2,d=(o.d?o.d/2:o.r)+2;
+    for(let x=o.x-w;x<o.x+w+6;x+=6)for(let z=o.z-d;z<o.z+d+6;z+=6){
+      const k=key(x,z);
+      if(!cells.has(k))cells.set(k,[]);
+      cells.get(k).push(o);
+    }
+  }
   const riverObstacles=obstacles.filter(o=>!deckRails.has(o));
   function boardBoat(index=1){
     activeBoat=boats[index];
@@ -255,13 +251,18 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   const obstaclesForBoat=boats.map(boat=>[
     ...riverObstacles,...boats.filter(other=>other!==boat).map(({g})=>({x:g.position.x,z:g.position.z,w:1.55,d:3.45}))
   ]);
-  function blocked(x,z,margin=.4){return !terrainAllows(x,z,margin)||blockedByObjects(x,z,landObstacles,margin);}
-  function night(on){glass.emissiveIntensity=on?3:0;glow.visible=on;}
+  function blocked(x,z,margin=.4){return !terrainAllows(x,z,margin)||blockedByObjects(x,z,margin>2?landObstacles:cells.get(key(x,z))||[],margin);}
+  function night(on){district.night(on);glass.emissiveIntensity=on?3:0;glow.visible=on;}
   let lastStreetX=Infinity,lastStreetZ=Infinity,street='';
   function roadName(x,z){if(Math.hypot(x-lastStreetX,z-lastStreetZ)>1){street=nearestRoad(x,z).road.name;lastStreetX=x;lastStreetZ=z;}return street;}
+  const walkNetwork=[...roads,...paths];
   function heightAt(x,z){
     const b=bridges.find(b=>Math.abs(x-b.x)<=b.length/2&&Math.abs(z-b.z)<=b.width/2);
-    return b?bridgeDeckHeight(b,x)+.025:.5;
+    if(b)return bridgeDeckHeight(b,x)+.025;
+    if(Math.hypot(x,z)<7.5)return Math.hypot(x,z)<5.8?.495:.452;
+    if(Math.abs(x-riverX(z))<BANK_HALF)return .335;
+    if(Math.hypot(x,z+51)<4.9)return .395;
+    return nearestRoad(x,z,walkNetwork).clearance<.65?.395:.31;
   }
-  return {boardBoat,dockBoat,get boat(){return activeBoat?.g;},get waterObstacles(){return obstaclesForBoat[boats.indexOf(activeBoat)];},endFlight:park=>{flight=null;if(park)plane.position.set(park[0],-.02,park[1]);else plane.position.set(18,.46,-58);plane.rotation.set(0,Math.PI,0);},travelCar,blocked,tick,fly,activate,night,river,plane,heightAt,scenery,roadName};
+  return {shadowMap:district.shadowMap,boardBoat,dockBoat,get boat(){return activeBoat?.g;},get waterObstacles(){return obstaclesForBoat[boats.indexOf(activeBoat)];},endFlight:park=>{flight=null;if(park)plane.position.set(park[0],-.02,park[1]);else plane.position.set(18,.46,-58);plane.rotation.set(0,Math.PI,0);},travelCar,blocked,tick,fly,activate,night,river,plane,heightAt,scenery,roadName};
 }

@@ -29,10 +29,10 @@ export const locations=[
 ];
 const [b0,b1]=bridges;
 const streetSpecs=[
- ['Bazaar road',6.2,[[0,6],[-9,3],[-27,-1],[-33,-15],[-26,-28]]],
+ ['Bazaar road',6.2,[[0,11.15],[-6,9.3],[-15,2.4],[-27,-1],[-33,-15],[-26,-28]]],
  ['North crossing',6.2,[[-26,-28],[-11,-32],[2,-29],[b0.x-14,-26]]],
  ['Old stone bridge',6.2,[[b0.x-14,-26],[b0.x+14,-26]]],
- ['East bank road',6.2,[[b0.x+14,-26],[53,-22],[59,-9],[57,11],[67,24],[59,35],[b1.x+14,27]]],
+ ['East bank road',6.2,[[b0.x+14,-26],[53,-22],[59,-9],[57,11],[67,24],[60,34],[b1.x+14,27]]],
  ['Market bridge',6.2,[[b1.x+14,27],[b1.x-14,27]]],
  ['South bazaar',6.2,[[b1.x-14,27],[17,31],[5,36],[-12,33],[-25,41],[-42,42],[-55,30],[-62,17],[-64,4]]],
  ['Old town lane',5.4,[[-64,4],[-61,-15],[-58,-31],[-45,-34],[-26,-28]]],
@@ -40,10 +40,10 @@ const streetSpecs=[
  ['Research lane',5.2,[[-58,-31],[-61,-43],[-54,-55],[-40,-57],[-32,-43],[-26,-28]]],
  ['Airport approach',5.2,[[-32,-43],[-23,-49],[-11,-49],[0,-51]]],
  ['Arcade lane',4.4,[[-42,42],[-30,31],[-28,19],[-34,6]]],
- ['Plaza connection',4.4,[[0,6],[6,9],[8,18],[7,29],[5,36]]],
- ['River walk',3.2,[[17,31],[16,40],[23,51],[17,61],[1,65],[-12,57],[-12,33]]],
- ['Hill lane',4.4,[[59,35],[64,47],[54,55],[49,48]]],
- ['Harbour lane',4.4,[[53,-22],[62,-32],[58,-46],[45,-51]]]
+ ['Plaza connection',4.4,[[0,11.15],[5.4,12],[8,18],[7,29],[5,36]]],
+ ['River walk',3.2,[[17,31],[15,40],[19,51],[17,61],[1,65],[-12,57],[-12,33]]],
+ ['Hill lane',4.4,[[60,34],[63,46],[54,54],[46,48],[47,37],[b1.x+14,27]]],
+ ['Harbour lane',4.4,[[53,-22],[62,-32],[59,-45],[47,-50],[40,-41],[b0.x+14,-26]]]
 ];
 export function sampleCurve(points,step=1){
  if(points.length===2){const [a,b]=points,n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/step));return Array.from({length:n+1},(_,i)=>[a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n]);}
@@ -52,13 +52,17 @@ export function sampleCurve(points,step=1){
 export const roads=streetSpecs.map(([name,width,points])=>({name,width,points:sampleCurve(points)}));
 export function segmentDistance(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],length=dx*dx+dz*dz,t=length?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/length)):0,point=[a[0]+dx*t,a[1]+dz*t];return {distance:Math.hypot(x-point[0],z-point[1]),point,heading:Math.atan2(dx,dz)};}
 export function nearestRoad(x,z,network=roads){let best={distance:Infinity,clearance:Infinity,point:[0,0],heading:0};for(const road of network)for(let i=1;i<road.points.length;i++){const hit=segmentDistance(x,z,road.points[i-1],road.points[i]),clearance=hit.distance-road.width/2;if(clearance<best.clearance)best={...hit,clearance,road};}return best;}
-const exhibitPaths={aurora:[[-15,-8.4],[-9,-7],[-6,-1],[-9,3]],autocar:[[14,-7.4],[7,-4],[6,4],[0,6]],cass:[[-17,15.6],[-10,18],[0,16],[8,18]],paqs:[[16,16.6],[12,20],[8,18]],connect:[[0,27.6],[3,29],[7,29]]};
-export const paths=locations.map(l=>({name:`${l.name} approach`,width:2.8,points:sampleCurve(exhibitPaths[l.id]||[[l.x,l.z+4.6],nearestRoad(l.x,l.z+4.6).point])}));
+const exhibitPaths={river:[[24,46.6],[19,46],[16,44]],airport:[[0,-55],[0,-51]],aurora:[[-15,-8.4],[-11,-5],[-11,1],[-15,2.4]],autocar:[[14,-7.4],[9,-4],[8,3],[5.4,12]],cass:[[-17,15.6],[-10,18],[0,16],[8,18]],paqs:[[16,16.6],[12,20],[8,18]],connect:[[0,27.6],[3,29],[7,29]]};
+export const paths=locations.map(l=>({name:`${l.name} approach`,width:2.8,points:sampleCurve([[l.x,l.z+(l.id==='airport'?2.05:l.id.startsWith('tea')||l.id==='chai'?1.3:3.35)],...(exhibitPaths[l.id]||[[l.x,l.z+4.6],nearestRoad(l.x,l.z+4.6).point])])}));
+// Keep the radial plaza walks in the placement model as well as the renderer.
+for(const {points:[[x,z]],name} of paths.slice(0,4)){
+  paths.push({name:name+' plaza walk',width:2.3,points:sampleCurve([[x,z],[x*.37,z*.37]])});
+}
 export function insideLand(x,z){let inside=false;for(let i=0,j=LAND.length-1;i<LAND.length;j=i++){const [xi,zi]=LAND[i],[xj,zj]=LAND[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)inside=!inside;}return inside;}
 export function onBridge(x,z,margin=0){return bridges.some(b=>Math.abs(z-b.z)<=b.width/2-margin&&Math.abs(x-b.x)<=b.length/2);}
 export function terrainAllows(x,z,margin=.5){if(![-1,1].every(a=>[-1,1].every(b=>insideLand(x+a*margin,z+b*margin))))return false;return Math.abs(x-riverX(z))>RIVER_HALF+margin||onBridge(x,z,margin);}
 export function blockedByObjects(x,z,obstacles,margin=.4){return obstacles.some(o=>o.w?Math.abs(x-o.x)<o.w/2+margin&&Math.abs(z-o.z)<o.d/2+margin:Math.hypot(x-o.x,z-o.z)<o.r+margin);}
-export const reserved=[...locations.map(l=>({x:l.x,z:l.z,r:l.id==='lab'||l.id==='ccp'?10:8.5})),{x:0,z:0,r:10},{x:18,z:-60,w:12,d:34}];
+export const reserved=[...locations.map(l=>({x:l.x,z:l.z,r:l.id==='lab'||l.id==='ccp'?10:8.5})),{x:0,z:0,r:10},{x:0,z:-51,r:4.9},{x:18,z:-60,w:12,d:34}];
 export const random=n=>{const k=Math.sin(n*127.1+8.9)*43758.5453;return k-Math.floor(k);};
 export function canPlace(x,z,r,objects=[]){return terrainAllows(x,z,r+1)&&Math.abs(x-riverX(z))>BANK_HALF+r+1&&nearestRoad(x,z,[...roads,...paths]).clearance>r+.7&&!blockedByObjects(x,z,[...reserved,...objects],r+1);}
 export function makeScenery(){

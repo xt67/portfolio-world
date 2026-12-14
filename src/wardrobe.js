@@ -3,8 +3,8 @@ import {createAvatar} from './avatar.js';
 
 const storageKey = 'xt67.traveller.v1';
 const styles = {
-  shadow: {label: 'Boy', name: 'Night courier', accent: '#68b9e1'},
-  ember: {label: 'Girl', name: 'Ember duelist', accent: '#ed806e'}
+  shadow: {label: 'Boy', name: 'Coastal explorer', accent: '#68b9e1'},
+  ember: {label: 'Girl', name: 'Ember scout', accent: '#ed806e'}
 };
 const palettes = {
   skin: [['Porcelain','#f3cbb4'],['Honey','#dcaa83'],['Bronze','#ad775b'],['Umber','#805345'],['Mahogany','#59392f']],
@@ -58,8 +58,8 @@ function modelPreview(canvas, look) {
     if (width && height) {
       if(width!==lastWidth||height!==lastHeight){renderer.setSize(width,height,false);lastWidth=width;lastHeight=height;}
       camera.aspect = width/height;
-      const focus = portrait ? 1.58 : .99;
-      const depth = (portrait ? 1.6 : 4.65) / Math.min(1,camera.aspect*1.7);
+      const focus = portrait ? 1.73 : 1.02;
+      const depth = (portrait ? 1.87 : 4.95) / Math.min(1,camera.aspect*1.7);
       camera.position.set(0,focus+.035,depth);
       camera.lookAt(0,focus,0);
       camera.updateProjectionMatrix();

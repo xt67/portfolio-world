@@ -1,3 +1,4 @@
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -72,12 +73,12 @@ export function createAvatar(options = {}) {
   const accent = options.accent ?? (ember ? '#dc6850' : '#638df1');
   const hairLight = blend(hair, '#8892a7', .2);
   const hairShade = blend(hair, '#120e20', .36);
-  const main = ember ? '#39263f' : '#233044';
-  const dark = ember ? '#211c2e' : '#171e2d';
-  const clothLight = ember ? '#62415b' : '#38495f';
+  const main = blend(accent,ember?'#b13f37':'#134464',.48);
+  const dark = ember ? '#483653' : '#273d55';
+  const clothLight = ember ? '#ffdca8' : '#f9ecd3';
   const metal = ember ? '#e6bd7a' : '#a9c2d8';
-  const lining = blend(accent, dark, .55);
-  const leather = '#312839';
+  const lining = blend(accent, dark, .32);
+  const leather = '#80442b';
   const root = new T.Group();
   root.name = ember ? 'Ember courier' : 'Shadow ranger';
 
@@ -119,7 +120,11 @@ export function createAvatar(options = {}) {
   }
   const body = joint(root);
   const torso = joint(body);
-  const head = joint(torso, 0, 1.60, 0);
+  const head = joint(torso, 0, 1.575, -.017);
+  head.scale.set(1.45,1.36,1.41);
+  const eyes=joint(head,0,.146,0);
+  const eyeArt=joint(eyes,0,-.146,0);
+  const rounded=(parent,w,h,d,r,c,x,y,z)=>add(parent,new RoundedBoxGeometry(w,h,d,2,r),c,[x,y,z]);
   const legs = [], arms = [], tails = [], braids = [];
 
   // Head sections define a smooth cheek-to-chin contour, temple and brow plane.
@@ -137,23 +142,26 @@ export function createAvatar(options = {}) {
     }
     // Almond-shaped eye whites follow the curve of the cheek. The contour and
     // highlighted iris stand clear at the close-up distance used in the wardrobe.
-    const inner = [s*.022,.142,.108], outer = [s*.098,.151,.074];
-    const upper = [s*.059,.162,.102], lower = [s*.059,.130,.101];
-    add(head, patch([inner, upper, outer, lower, [s*.061,.145,.106]], [0,1,4,1,2,4,2,3,4,3,0,4]), '#fff5e8');
+    const inner = [s*.019,.143,.111], outer = [s*.098,.15,.08];
+    const upper = [s*.056,.166,.106], lower = [s*.056,.125,.107];
+    add(eyeArt, patch([inner, upper, outer, lower, [s*.061,.145,.106]], [0,1,4,1,2,4,2,3,4,3,0,4]), '#fff5e8');
     const irisTilt = s*.4;
-    for (const [c, r, height, offset] of [[dark,.017,.016,0],[accent,.013,.014,.0015],['#231f32',.0065,.012,.003]]) {
+    for (const [c, r, height, offset] of [[dark,.019,.021,0],[accent,.016,.018,.0015],['#231f32',.011,.015,.003]]) {
       const pupil = new T.SphereGeometry(1,14,10);
       pupil.scale(r,height,.003).rotateY(irisTilt);
-      add(head, pupil, c, [s*.058,.146,.107+offset]);
+      add(eyeArt, pupil, c, [s*.058,.146,.111+offset]);
     }
-    oval(head,'#fff6dc',s*.054,.152,.116,.004,.004,.002);
-    seam(head,hairShade,[inner,upper,outer,[s*.109,.157,.066]],ember?.0037:.0032);
+    oval(eyeArt,'#fff6dc',s*.054,.152,.121,.0055,.0055,.002);
+    seam(eyeArt,hairShade,[inner,upper,outer,[s*.109,.157,.066]],ember?.0037:.0032);
     seam(head,hairShade,[[s*.022,.176,.107],[s*.060,.182+(ember?.003:0),.101],[s*.094,.179,.08]],ember?.0038:.0053);
   }
   oval(head, skin, 0,.113,.103,.012,.027,.015);
   oval(head, blend(skin,'#a66563',.12),0,.096,.113,.016,.009,.013);
+  for(const side of [-1,1]){
+    oval(head,blend(skin,'#de795f',.36),.073*side,.107,.083,.021,.009,.004);
+  }
   const lip = blend(skin,ember?'#9e3f53':'#804d51',ember?.62:.46);
-  seam(head,lip,[[-.028,.064,.086],[-.009,.066,.094],[0,.064,.095],[.009,.066,.094],[.028,.065,.086]],.0028);
+  seam(head,lip,[[-.032,.071,.087],[-.009,.066,.094],[0,.064,.095],[.009,.066,.094],[.032,.071,.087]],.0028);
   if (ember) oval(head,blend(skin,'#cb6d76',.55),0,.06,.094,.019,.0035,.0027);
 
   // A made-to-fit cap keeps skin out of the swept locks even when the camera orbits.
@@ -206,6 +214,13 @@ export function createAvatar(options = {}) {
       lock(head,accent,[0,.22,-.157],[s*.09,.265,-.164],[s*.098,.2,-.158],.025,.013,[0,1,0]);
     }
   } else {
+    // A fitted cap with raised panels, a contrast bill and enamel badge.
+    oval(head,main,0,.26,-.018,.163,.111,.158);
+    oval(head,dark,0,.235,.058,.167,.016,.157);
+    oval(head,accent,0,.242,.056,.168,.014,.16);
+    oval(head,clothLight,0,.303,.129,.035,.03,.009);
+    oval(head,main,0,.302,.136,.017,.014,.005);
+    oval(head,accent,0,.37,-.018,.015,.01,.015);
     for (let i = 0; i < 6; i++) {
       const x = (i-2.5)*.033;
       lock(head,i%3===2?hairLight:hair,[x,.247,.017],[x+.017,.30,-.035],
@@ -219,6 +234,20 @@ export function createAvatar(options = {}) {
     [1.448,shoulder,.104],[1.496,shoulder-.015,.091],[1.532,.079,.069]]),main);
   add(torso,rings([[1.502,.095,.079],[1.568,.082,.073],[1.581,.071,.066]]),dark);
   add(torso,rings([[1.552,.085,.075],[1.562,.084,.074]]),metal);
+  // Padded hiking jacket, wrapped collar, stitched pockets and a daypack.
+  add(torso,rings([[1.105,.159,.11],[1.14,.164,.117],[1.27,.186,.129],[1.43,.218,.14],[1.485,.19,.129],[1.525,.093,.089]]),main);
+  add(torso,rings([[1.495,.112,.103],[1.54,.145,.118],[1.587,.105,.096]]),ember?accent:clothLight);
+  oval(torso,accent,0,1.46,-.124,.186,.104,.102);
+  seam(torso,clothLight,[[0,1.12,.114],[0,1.27,.132],[0,1.425,.143],[0,1.51,.106]],.007);
+  for(const side of [-1,1]){
+    seam(torso,leather,[[side*.145,1.167,.061],[side*.143,1.32,.1],[side*.14,1.454,.103],[side*.134,1.508,-.025],[side*.142,1.412,-.15]],.021);
+    rounded(torso,.098,.074,.031,.013,lining,side*.079,1.206,.116);
+    rounded(torso,.041,.035,.02,.008,metal,side*.144,1.34,.119);
+  }
+  rounded(torso,.34,.4,.174,.058,leather,0,1.29,-.191);
+  rounded(torso,.32,.175,.08,.034,ember?0xb55037:0xd68c39,0,1.386,-.265);
+  rounded(torso,.255,.123,.066,.027,0xbf7238,0,1.2,-.268);
+  for(const side of [-1,1]) rounded(torso,.036,.18,.026,.008,0x69372d,side*.094,1.355,-.304);
   const shoulderY = 1.449;
   // Both outfits have a different front closure, split coat and a readable back device.
   for (const s of [-1,1]) {
@@ -247,7 +276,7 @@ export function createAvatar(options = {}) {
   for (const s of [-1,1]) {
     const tail = joint(body,0,1.061,0);
     tails.push(tail);
-    const length = ember ? (s>0?.38:.47) : .48;
+    const length = ember ? .22 : .14;
     const inner = [s*.025,-.035,-.103], outer = [s*.148,-.005,.035];
     const outerHem = [s*(ember?.232:.216),-length+.075,.018];
     const midHem = [s*.145,-length-.018,-.145];
@@ -267,7 +296,7 @@ export function createAvatar(options = {}) {
   for (const s of [-1,1]) {
     const hip = joint(body,s*(ember?.086:.091),.915,0);
     const knee = joint(hip,0,-.435,0);
-    const thigh = ember ? '#423445' : '#2a3446';
+    const thigh = ember ? '#634563' : '#345875';
     add(hip,rings([[-.442,.061,.061],[-.374,.065,.065],[-.228,.08,.084],
       [-.082,.09,.092],[.013,.081,.079]],18),thigh);
     add(knee,rings([[-.428,.052,.067],[-.362,.048,.06],[-.26,.051,.061],
@@ -276,7 +305,9 @@ export function createAvatar(options = {}) {
       [ember?-.018:-.096,.07,.068]],18),leather);
     const bootTop = ember ? -.016 : -.094;
     add(knee,rings([[bootTop-.02,.071,.071],[bootTop,.072,.071]],18),ember?metal:clothLight);
-    oval(knee,leather,0,-.413,.034,.067,.064,.122);
+    rounded(knee,.153,.136,.271,.051,leather,0,-.403,.038);
+    rounded(knee,.158,.047,.275,.018,clothLight,0,-.454,.039);
+    for(let i=0;i<3;i++)rounded(knee,.094,.011,.013,.004,metal,0,-.346-i*.008,.069+i*.025);
     oval(knee,dark,0,-.45,.039,.07,.027,.125);
     seam(knee,metal,[[s*.042,-.394,.089],[s*.038,-.354,.065],[s*.049,-.291,.039]],.005);
     legs.push({hip,knee,s});
@@ -284,7 +315,7 @@ export function createAvatar(options = {}) {
     const arm = joint(torso,s*shoulder,shoulderY,0);
     arm.rotation.z=s*.089;
     const elbow = joint(arm,0,-.245,0);
-    const armWidth = ember ? .060 : .071;
+    const armWidth = ember ? .072 : .08;
     add(arm,rings([[-.253,.047,.05],[-.19,.054,.055],[-.089,armWidth,.068],
       [-.016,armWidth+.007,.071],[.039,.048,.05]],18),ember?skin:main);
     add(arm,rings([[-.125,armWidth+.005,.074],[-.055,armWidth+.014,.079],[.018,armWidth+.005,.071],
@@ -318,24 +349,31 @@ export function createAvatar(options = {}) {
     assets.push(geometry);
   }
   root.userData.animate = (time = 0, movementAmount = 0, seated = false, sip = null) => {
-    const stride = Math.sin(time*9);
+    const phase=time*11;
+    const stride = Math.sin(phase);
+    eyes.scale.y=1-.97*Math.pow(Math.max(0,Math.sin(time*1.94-1.8)),110);
+    torso.scale.y=1+(seated||sip!==null?0:Math.sin(time*2.36)*.004);
     const motion = seated ? 0 : T.MathUtils.clamp(movementAmount,0,1);
-    body.position.y = seated ? -.34 : Math.cos(time*18)*.014*motion;
-    torso.rotation.z = Math.sin(time*9)*motion*.018;
+    body.position.y = seated ? -.34 : (.032*Math.cos(phase*2)-.027)*motion;
+    torso.rotation.z = Math.sin(phase)*motion*.035;
+    torso.rotation.y = stride*motion*.119;
+    torso.rotation.x = motion*.07;
     head.rotation.z = Math.sin(time*1.45)*.017;
     head.rotation.y = Math.sin(time*.65)*.034;
     for (const {hip,knee,s} of legs) {
-      hip.rotation.x = seated ? -1.28 : s*stride*motion*.53;
-      knee.rotation.x = seated ? 1.38 : Math.max(0,-s*Math.cos(time*9))*motion*.61;
+      hip.rotation.x = seated ? -1.28 : s*stride*motion*.52 - motion*.145;
+      knee.rotation.x = seated ? 1.38 : Math.max(0,-s*Math.cos(phase))*motion*.94+.065*motion;
     }
     for (const {arm,elbow,s} of arms) {
       arm.rotation.x = seated ? -.39 : -s*stride*motion*.49 - .035;
-      elbow.rotation.x = seated ? -.74 : -.13 - Math.max(0,s*stride)*motion*.28;
+      elbow.rotation.x = seated ? -.74 : -.16 - motion*(.51+.29*s*stride);
     }
     const {arm,elbow}=drinkingArm;
     arm.rotation.order='YXZ';
-    arm.rotation.y=0;head.rotation.x=0;
+    arm.rotation.y=0;head.rotation.x=-.055*motion;
+    for(const limb of arms)limb.arm.rotation.z=limb.s*(.089+.055*motion+.016*Math.sin(time*2.4));
     if(sip!==null){
+      arm.rotation.z=.089;
       const lift=T.MathUtils.smoothstep(sip,0,.35)*(1-T.MathUtils.smoothstep(sip,.70,1));
       const tip=T.MathUtils.smoothstep(sip,.32,.51)*(1-T.MathUtils.smoothstep(sip,.63,.77));
       arm.rotation.x=-.34-1.06*lift;
