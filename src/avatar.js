@@ -229,7 +229,7 @@ export function createAvatar(options = {}) {
   }
 
   const shoulder = ember ? .18 : .207;
-  add(torso,rings([[.91,.142,.095],[1.0,ember?.169:.155,.105],[1.117,ember?.12:.143,.089],
+  add(torso,rings([[1.04,.142,.095],[1.065,ember?.159:.151,.098],[1.117,ember?.12:.143,.089],
     [1.24,ember?.142:.162,.107],[1.355,ember?.175:.194,ember?.124:.117],
     [1.448,shoulder,.104],[1.496,shoulder-.015,.091],[1.532,.079,.069]]),main);
   add(torso,rings([[1.502,.095,.079],[1.568,.082,.073],[1.581,.071,.066]]),dark);
@@ -257,6 +257,7 @@ export function createAvatar(options = {}) {
     seam(torso,ember?metal:accent,[lapel[0],lapel[4],lapel[3]],.0045);
     seam(torso,clothLight,[[s*.071,1.50,-.079],[s*.153,1.42,-.089],[s*.09,1.28,-.101],[s*.06,1.16,-.087]],.006);
   }
+  add(body,rings([[.88,.134,.089],[.93,.165,.106],[1.065,.15,.103]]),dark);
   add(torso,rings([[1.06,.148,.10],[1.111,.145,.099]]),leather);
   add(torso,rings([[1.105,.147,.101],[1.115,.145,.1]]),metal);
   add(torso,new T.OctahedronGeometry(1),metal,[0,1.088,.106],[.031,.027,.009]);
@@ -348,7 +349,7 @@ export function createAvatar(options = {}) {
     parent.add(surface);
     assets.push(geometry);
   }
-  root.userData.animate = (time = 0, movementAmount = 0, seated = false, sip = null) => {
+  root.userData.animate = (time = 0, movementAmount = 0, seated = false, sip = null, greeting = false) => {
     const phase=time*11;
     const stride = Math.sin(phase);
     eyes.scale.y=1-.97*Math.pow(Math.max(0,Math.sin(time*1.94-1.8)),110);
@@ -372,6 +373,14 @@ export function createAvatar(options = {}) {
     arm.rotation.order='YXZ';
     arm.rotation.y=0;head.rotation.x=-.055*motion;
     for(const limb of arms)limb.arm.rotation.z=limb.s*(.089+.055*motion+.016*Math.sin(time*2.4));
+    if(greeting){
+      const wave=1-T.MathUtils.smoothstep(time%5.5,1.5,2.1);
+      const raise=wave*T.MathUtils.smoothstep(time%5.5,0,.48);
+      arm.rotation.z+=raise*1.58;
+      arm.rotation.x-=raise*.55;
+      elbow.rotation.z=raise*(1.29+.26*Math.sin(time*10));
+      head.rotation.x+=raise*.09*Math.sin(time*5);
+    }else elbow.rotation.z=0;
     if(sip!==null){
       arm.rotation.z=.089;
       const lift=T.MathUtils.smoothstep(sip,0,.35)*(1-T.MathUtils.smoothstep(sip,.70,1));

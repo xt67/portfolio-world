@@ -8,6 +8,11 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {paintTownGround} from './art-direction.js';
 import {LAND,riverX,RIVER_HALF,BANK_HALF,bridges,bridgeDeckHeight,bridgePiers,roads,paths,locations,insideLand,terrainAllows,blockedByObjects,makeScenery,nearestRoad,canPlace} from './navigation.js';
 
+// The approach rises from the paved surface to the structural deck.
+function roadHeight(b,x){
+  const beyond=Math.max(0,Math.abs(x-b.x)-b.length/2);
+  return bridgeDeckHeight(b,x)-.117*Math.min(1,beyond/1.45);
+}
 export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,interactables}) {
   const roadY=.39;
   function group(x,z,y=.3){const g=new T.Group();g.position.set(x,y,z);world.add(g);return g;}
@@ -28,25 +33,59 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   const riverPoints=[];for(let z=-90;z<=85;z+=.5)if(insideLand(riverX(z),z))riverPoints.push([riverX(z),z]);
   ribbon(riverPoints,BANK_HALF*2,0xc9b98d,.32);
   const river=action(ribbon(riverPoints,RIVER_HALF*2,0x348c98,.335),'river');
+  const streamTime={value:0};
+  river.material.onBeforeCompile=shader=>{
+    shader.uniforms.streamTime=streamTime;
+    shader.vertexShader='varying vec3 riverPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nriverPoint=position;');
+    shader.fragmentShader='varying vec3 riverPoint;uniform float streamTime;\n'+shader.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+      float x=riverPoint.x,z=riverPoint.z;
+      float t=streamTime;
+      float wave=sin(z*4.3+t*2.1+sin(x*1.8+t*.5))+sin(z*9.+x*2.7+t*2.4);
+      float bank=abs(x-32.-sin(z*.055)*8.-sin(z*.11)*2.);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.075,.52,.47),smoothstep(1.,4.,bank));
+      diffuseColor.rgb+=vec3(.28,.38,.4)*smoothstep(1.69,2.,wave);
+      `);
+  };
   streets(world);
   const deckRails=new Set(),underDeck=new Set();
   for(const b of bridges){
-    function strip(x0,x1,yOffset,h,width,z,color){
-      const y0=bridgeDeckHeight(b,x0),y1=bridgeDeckHeight(b,x1);
-      const part=box(world,Math.hypot(x1-x0,y1-y0)+.012,h,width,(x0+x1)/2,(y0+y1)/2+yOffset,z,color);
-      part.rotation.z=Math.atan2(y1-y0,x1-x0);
-      action(part,'look:Bridge');
-    }
+    // Sample one welded cross-section down the whole span. The road, trim and
+    // guardrails use the same height profile as the car wheels and footsteps.
     const left=b.x-b.length/2;
-    for(let i=0;i<25;i++){
-      const x=left+i;
-      strip(x,x+1,-.12,.24,b.width,b.z,0xad9677);
-      strip(x,x+1,.007,.014,b.width-.65,b.z,0x47515a);
-      if(i%4===0)strip(x,x+1,.022,.015,.12,b.z,0xf0dcaa);
-      for(const side of [-1,1]){
-        const z=b.z+side*(b.width/2-.15);
-        strip(x,x+1,1.05,.12,.14,z,0xe4d4b3);
-        if(i%2===0)box(world,.14,1.01,.16,x,bridgeDeckHeight(b,x)+.5,z,0xab926f);
+    function span(offset,width,low,high,color,start=0,end=b.length){
+      const vertices=[],indices=[],steps=Math.ceil((end-start)*5);
+      for(let i=0;i<=steps;i++){
+        const x=left+start+(end-start)*i/steps,y=roadHeight(b,x);
+        for(const [h,side] of [[high,-1],[high,1],[low,1],[low,-1]]){
+          vertices.push(x,y+h,b.z+offset+side*width/2);
+        }
+        for(let j=0;i&&j<4;j++){
+          const a=(i-1)*4+j,k=(i-1)*4+(j+1)%4;
+          indices.push(a,k,a+4,k,k+4,a+4);
+        }
+      }
+      const last=steps*4;
+      indices.push(0,3,1,1,3,2,last,last+1,last+3,last+1,last+2,last+3);
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geo.setIndex(indices);
+      const flat=geo.toNonIndexed();geo.dispose();flat.computeVertexNormals();
+      const part=new T.Mesh(flat,mat(color));part.receiveShadow=true;part.castShadow=true;
+      world.add(part);action(part,'look:Bridge');
+    }
+    span(0,b.width,-.27,-.055,0xa27d5b);
+    span(0,6.25,-.06,.008,0x47515a,-1.45,b.length+1.45);
+    for(let x=0;x<b.length-1;x+=3.8)span(0,.13,.009,.024,0xffdfa3,x,Math.min(x+1.6,b.length));
+    for(const side of [-1,1]){
+      span(2.80*side,.105,.01,.025,0xf3deb5,-1.45,b.length+1.45);
+      span(3.395*side,.56,-.06,.085,0xe4d4b3);
+      span(3.53*side,.155,.99,1.12,0xe7b674);
+      span(3.53*side,.078,.45,.51,0x46736e);
+      for(let i=0;i<=20;i++){
+        const x=left+b.length*i/20;
+        box(world,.14,1.04,.16,x,bridgeDeckHeight(b,x)+.56,b.z+3.53*side,0x31605d);
       }
     }
     for(const sign of [-1,1]){
@@ -160,16 +199,17 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   // Parked cars sit in reserved exhibit space, away from through roads.
   const displayCar=car.clone();displayCar.position.set(19.6,.32,-8);displayCar.rotation.y=-.4;world.add(displayCar);obstacles.push({x:19.6,z:-8,r:1.5});
   // Residents share a baked standing pose so each person needs one draw call.
+  const actors=[];
   const residents=[
     {style:'shadow',skin:'#a67153',hair:'#332b26',accent:'#aa9b67'},
     {style:'ember',skin:'#c38d69',hair:'#492d31',accent:'#6caba5'}
   ].map(look=>{
-    const source=createAvatar(look),parts=[];
+    const source=createAvatar(look),parts=[];actors.push(source);
     let material;
     source.updateMatrixWorld(true);
     source.traverse(o=>{if(o.isMesh){parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld));material=o.material;}});
     const resident=new T.Mesh(mergeGeometries(parts),material.clone());
-    resident.castShadow=true;parts.forEach(p=>p.dispose());source.userData.dispose();return resident;
+    resident.castShadow=true;parts.forEach(p=>p.dispose());return resident;
   });
   const people=[];
   for(const [i,l]of locations.entries()){
@@ -179,8 +219,32 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
     const g=group(spot.x,spot.z,.32),resident=residents[i%2].clone();g.add(resident);action(resident,l.id);
     obstacles.push({...spot,r:.46});people.push({g,l,i,resident});
   }
+  // Only the nearest resident of each style needs a full articulated rig.
+  // The remaining crowd stays in the inexpensive single-draw pose.
+  function greet(visitor,time){
+    actors.forEach((actor,index)=>{
+      let nearest=null,range=13;
+      for(const p of people){
+        if(p.i%2!==index)continue;
+        const d=Math.hypot(p.g.position.x-visitor.x,p.g.position.z-visitor.z);
+        if(d<range){nearest=p;range=d;}
+      }
+      if(actor.parent!==nearest?.g){
+        if(actor.parent)actor.parent.children[0].visible=true;
+        actor.removeFromParent();
+        if(nearest){
+          nearest.g.add(actor);nearest.resident.visible=false;
+          actor.traverse(o=>{if(o.isMesh)o.userData.action=nearest.l.id;});
+        }
+      }
+      if(!nearest)return;
+      const {g}=nearest;
+      g.rotation.y=Math.atan2(visitor.x-g.position.x,visitor.z-g.position.z);
+      actor.userData.animate(time+index,0,false,null,range<7);
+    });
+  }
   // Direction signs make the winding road network legible without tidying its shape.
-  for(const [x,z,label]of [[-30,-25,'LAB / AIRPORT'],[49,-24,'CCP QUARTER'],[-24,36,'ARCADE / OLD TOWN'],[18,34,'RIVERSIDE']]){if(!canPlace(x,z,.5,obstacles))continue;cyl(world,.08,2.4,x,1.5,z,0x5c6856,.08,7);box(world,4,.8,.15,x,2.7,z,0x315b54);text(world,label,x,2.7,z+.1,3.7,'#e6dfbd');}
+  for(const [x,z,label]of [[-30,-25,'LAB / AIRPORT'],[49,-24,'CCP QUARTER'],[-24,36,'ARCADE / OLD TOWN'],[18,34,'RIVERSIDE']]){if(!canPlace(x,z,2,obstacles))continue;cyl(world,.08,2.4,x,1.5,z,0x5c6856,.08,7);box(world,4,.8,.15,x,2.7,z,0x315b54);text(world,label,x,2.7,z+.1,3.7,'#e6dfbd');}
   for(const vehicle of [travelCar,displayCar])vehicle.traverse(m=>{if(m.isMesh)action(m,'vehicle');});
   boats.forEach(({g},i)=>g.traverse(m=>{if(m.isMesh)action(m,'board:'+i);}));
   plane.traverse(m=>{if(m.isMesh&&!m.userData.action)action(m,'airport');});
@@ -205,7 +269,7 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   }
   function activate(id){if(id==='lab')labActive=true;if(id==='ccp')crewActive=true;return id==='lab'?labActive:crewActive;}
   function tick(dt,reduced){
-    elapsed+=dt;district.tick(reduced?0:elapsed);
+    elapsed+=dt;streamTime.value=reduced?0:elapsed;district.tick(reduced?0:elapsed);
     for(const b of boats){
       if(b===activeBoat)continue;
       b.g.position.y=WATER_Y+(reduced?0:.018*Math.sin(elapsed*1.5+b.base));
@@ -257,12 +321,12 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   function roadName(x,z){if(Math.hypot(x-lastStreetX,z-lastStreetZ)>1){street=nearestRoad(x,z).road.name;lastStreetX=x;lastStreetZ=z;}return street;}
   const walkNetwork=[...roads,...paths];
   function heightAt(x,z){
-    const b=bridges.find(b=>Math.abs(x-b.x)<=b.length/2&&Math.abs(z-b.z)<=b.width/2);
-    if(b)return bridgeDeckHeight(b,x)+.025;
+    const b=bridges.find(b=>Math.abs(x-b.x)<=b.length/2+1.45&&Math.abs(z-b.z)<=b.width/2);
+    if(b)return roadHeight(b,x)+.015;
     if(Math.hypot(x,z)<7.5)return Math.hypot(x,z)<5.8?.495:.452;
     if(Math.abs(x-riverX(z))<BANK_HALF)return .335;
     if(Math.hypot(x,z+51)<4.9)return .395;
     return nearestRoad(x,z,walkNetwork).clearance<.65?.395:.31;
   }
-  return {shadowMap:district.shadowMap,boardBoat,dockBoat,get boat(){return activeBoat?.g;},get waterObstacles(){return obstaclesForBoat[boats.indexOf(activeBoat)];},endFlight:park=>{flight=null;if(park)plane.position.set(park[0],-.02,park[1]);else plane.position.set(18,.46,-58);plane.rotation.set(0,Math.PI,0);},travelCar,blocked,tick,fly,activate,night,river,plane,heightAt,scenery,roadName};
+  return {greet,shadowMap:district.shadowMap,boardBoat,dockBoat,get boat(){return activeBoat?.g;},get waterObstacles(){return obstaclesForBoat[boats.indexOf(activeBoat)];},endFlight:park=>{flight=null;if(park)plane.position.set(park[0],-.02,park[1]);else plane.position.set(18,.46,-58);plane.rotation.set(0,Math.PI,0);},travelCar,blocked,tick,fly,activate,night,river,plane,heightAt,scenery,roadName};
 }

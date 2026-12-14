@@ -234,6 +234,7 @@ function frame(time){requestAnimationFrame(frame);const dt=document.hidden||paus
   }
   if(sailing)avatar.position.set(player.x-.56*Math.sin(boatState.heading),WATER_Y-.245,player.z-.56*Math.cos(boatState.heading));
   else avatar.position.set(player.x,W.town.heightAt(player.x,player.z)+(seated?.18:0),player.z);
+  if(!overview&&!reduced)W.town.greet(player,time/1000);
   W.marker.visible=overview;W.marker.position.set(player.x,avatar.position.y+.035,player.z);
   if(sipElapsed!==null){
     sipElapsed+=dt;
@@ -252,7 +253,28 @@ function frame(time){requestAnimationFrame(frame);const dt=document.hidden||paus
     focus.set(player.x,avatar.position.y+1.28,player.z);
     offset.set(1.32,.48,2.13);
   }
-  if(!flightTo)camera.position.lerp(focus.clone().add(offset),reduced?1:1-Math.exp(-dt*3));camera.lookAt(focus);nearby=locations.find(l=>Math.hypot(player.x-l.x,player.z-l.z)<7);$('#area').textContent=sailing?riverLocation(player.z):nearby?nearby.name:(Math.abs(player.x)<8&&Math.abs(player.z)<8?'Arrival plaza':W.town.roadName(player.x,player.z));$('#nearby').style.display=nearby&&entered&&!dialog.open?'block':'none';if(nearby)$('#nearby').textContent=`E · ${nearby.id==='autocar'?'Explore the garage':`Explore ${nearby.name}`} ↗`;$('#map-player').setAttribute('cx',player.x);$('#map-player').setAttribute('cy',player.z);
+  // Pull the camera forward when a wall would hide the traveller.
+  if(!flightTo){
+    const desired=focus.clone().add(offset);
+    if(entered&&!overview&&!sailing&&distance<23){
+      let free=1;
+      for(const o of W.town.scenery.houses){
+        const vx=o.x-focus.x,vz=o.z-focus.z,dist=offset.x**2+offset.z**2;
+        const along=(vx*offset.x+vz*offset.z)/dist;
+        if(along<=0||along>1.8)continue;
+        const d2=(vx-along*offset.x)**2+(vz-along*offset.z)**2;
+        if(d2>=o.r**2)continue;
+        const near=along-Math.sqrt((o.r**2-d2)/dist);
+        if(focus.y+near*offset.y<o.height+2)free=Math.min(free,near-.04);
+      }
+      if(free<1){
+        desired.copy(focus).addScaledVector(offset,Math.max(.25,free));
+        desired.y+=Math.max(0,.55-free)*3.5;
+      }
+    }
+    camera.position.lerp(desired,reduced?1:1-Math.exp(-dt*(touring?6.5:5)));
+  }
+  camera.lookAt(focus);nearby=locations.find(l=>Math.hypot(player.x-l.x,player.z-l.z)<7);$('#area').textContent=sailing?riverLocation(player.z):nearby?nearby.name:(Math.abs(player.x)<8&&Math.abs(player.z)<8?'Arrival plaza':W.town.roadName(player.x,player.z));$('#nearby').style.display=nearby&&entered&&!dialog.open?'block':'none';if(nearby)$('#nearby').textContent=`E · ${nearby.id==='autocar'?'Explore the garage':`Explore ${nearby.name}`} ↗`;$('#map-player').setAttribute('cx',player.x);$('#map-player').setAttribute('cy',player.z);
   const atlas=entered&&(overview||distance>125);
   const clip=atlas?2:Math.min(1.5,Math.max(.16,distance*.024));
   if(camera.near!==clip){camera.near=clip;camera.updateProjectionMatrix();}
