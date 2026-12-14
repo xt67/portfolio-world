@@ -261,12 +261,17 @@ export function addDestinationScenery(scene,trip){
       for(let j=-5;j<=5;j++)for(const side of [-1,1])
         beam([x,top+1.16,z+.36*j],[x+side*1.99,top+.106,z+.36*j],.041,'#dc7051');
     }
-    for(const [x,z] of [[-14,4],[-16,10],[-13,12],[-3,6],[-3,10],[3,14],[4,17],[10,16],[13,15],[18,13],[18,4],[18,7],[13,-1],[8,-9],[4,-10],[4,-4],[8,-4],[4,0],[8,0],[-2,-7],[-2,-11],[-12,1],[-22,-2]])tree(x,z,.77+rng()*.51);
+    for(const [x,z] of [[-13.4,5],[-17,11],[-11.9,11],[-3,6],[-3,10],[3,14],[4,17],[10,16],[13,15],[18,13],[18,4],[18,7],[13,-1],[8,-9],[4,-10],[3.6,-4.5],[8.4,-4.5],[3.5,.5],[8.5,.5],[-2,-7],[-2,-11],[-12,0],[-22,-2]])tree(x,z,(x>3&&x<9&&z> -5&&z<1?.44:.73)+rng()*.32);
     for(const [x,z] of [[-18,-1],[-12,5],[-6,1],[-1,5],[9,5],[9,-3],[3.6,-8],[9,-11],[3,7],[9,14]])lantern(x,z);
     for(let i=0;i<115;i++){
       const a=2.4*i,r=23.2+rng()*5.75,x=Math.cos(a)*r,z=Math.sin(a)*r;
       if(height(x,z)<.12||Math.abs(x+8)<6&&z>0||x>6&&x<13&&z>16)continue;
       tree(x,z,.59+rng()*.82,i%3!==0);
+    }
+    for(const [x,z] of [[-19,18],[-17,20],[-15,20.9],[-17,16],[-20,16],[-14,22],
+      [-2,23],[1,22],[2,25],[.3,27],[4,26],[5.6,23],[8,24],[10,26],[9,22],
+      [18,19],[20,18],[22,15],[24,11],[25,8],[26,5],[24,-4],[26,-2],[23,-9]]){
+      if(height(x,z)>-.17)tree(x,z,.63+rng()*.5);
     }
     // A lakeside pavilion on a masonry plinth, with open arches facing
     // the inlet. The path passes through the centre of the pavilion.
@@ -301,6 +306,20 @@ export function addDestinationScenery(scene,trip){
       blocks.push([x,z,.54]);
     }
   }
+  // A small arrivals shelter faces the runway with a paved apron.
+  const ax=-14.3,az=15.6;
+  b(ax,.88,az,3.3,2.04,4.62,gulf?'#d4a76a':'#ab5940');
+  b(ax,1.95,az,4.86,.21,5.11,cream);
+  b(ax+1.68,1.02,az,.08,1.44,4.36,glass);
+  for(let i=-2;i<=2;i++){
+    b(ax+1.76,1,az+i*.91,.12,1.94,.07,cream);
+    life.windows.push([ax+1.73,1.18,az+i*.91,.04,.83,.77]);
+  }
+  for(const dz of [-2.19,2.19]){
+    b(ax+2.32,.84,az+dz,.1,2.1,.1,steel);
+    blocks.push([ax+2.32,az+dz,.1]);
+  }
+  blocks.push([ax,az,1.81,2.32]);
   kit.finish(scene);
   life.finish();
   return {height,blocks,walkable:(x,z)=>canWalk(kind,blocks,x,z),

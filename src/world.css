@@ -115,3 +115,4 @@ dialog.wardrobe-dialog {
  .destination-ui .postcard summary{top:-92px}
 }
 .destination-ui .island-actions .aerial[aria-pressed=true]{background:var(--accent)}
+.world-atlas #title-card,.world-atlas #nearby{display:none!important}

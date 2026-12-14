@@ -49,7 +49,11 @@ export function atmosphere(scene,water){
   void main(){vec2 p=point.xz;float t=seconds*.52;float swell=sin(p.y*.45+sin(p.x*.08+t))*.45+cos(p.x*.21-p.y*.6+t)*.32+sin(p.y*1.72+p.x*.09+t*2.)*.23;
    vec3 water=mix(vec3(.065,.31,.36),vec3(.19,.51,.52),swell*.5+.5);
    float crest=smoothstep(.73,.83,swell);water+=crest*vec3(.055,.075,.065);
-   float haze=smoothstep(145.,390.,length(point.xz-cameraPosition.xz));water=mix(water,vec3(.76,.77,.68),haze);
+   vec3 ray=normalize(point-cameraPosition);
+   float haze=1.-smoothstep(.015,.18,-ray.y);
+   float glint=sin(p.x*1.7+sin(p.y*3.8+t)+t)*sin(p.y*4.1+p.x*.51-t*2.);
+   water+=vec3(.24,.28,.25)*smoothstep(.82,1.,glint)*smoothstep(.12,.75,swell);
+   water=mix(water,vec3(.94,.83,.68),haze);
    gl_FragColor=vec4(mix(water,water*vec3(.18,.27,.4),twilight),1.);
    #include <colorspace_fragment>
   }`});

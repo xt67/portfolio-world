@@ -17,10 +17,10 @@ export const journeys = {
     story:'Jamshedpur is my hometown. I was born here. These views bring the green neighbourhoods, stadium and steelworks of my city into the portfolio.',
     tea:{name:'Chai',counter:[6,6],spot:[6,8.4]},
     views:[
-      {image:'city',title:'Jubilee garden',alt:'Jamshedpur’s tree-lined neighbourhoods beneath a sunset sky.',spot:[5,13],yaw:-.38,aim:[4,1.5,-2],zoom:27,pitch:.59},
+      {image:'city',title:'Jubilee garden',alt:'Jamshedpur’s tree-lined neighbourhoods beneath a sunset sky.',spot:[5,13],yaw:-.38,aim:[3,2.6,-3],zoom:33,pitch:.55},
       {image:'steelworks',title:'The steelworks',alt:'Brick-coloured factory roofs, pipes and tall chimneys against distant hills.',spot:[1,-5],yaw:0,aim:[-1,4,-18],zoom:27,pitch:.36},
       {image:'stadium',title:'The stadium',alt:'An oval stadium with red stands, pale blue roofs and a green playing field.',spot:[-5,4],yaw:.25,aim:[-10,1.1,-7],zoom:19,pitch:.62},
-      {image:'city',title:'Lakeside pavilion',alt:'The wooded hills of Jamshedpur.',spot:[-15.45,7],yaw:-2.04,aim:[-16,1,7],zoom:15,pitch:.31}
+      {image:'city',title:'Lakeside pavilion',alt:'The wooded hills of Jamshedpur.',spot:[-15.45,7],yaw:-1.54,aim:[-16,1,7],zoom:12,pitch:.26}
     ]
   }
 };

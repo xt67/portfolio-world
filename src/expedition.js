@@ -60,7 +60,7 @@ export function exploreDestination(W,name,returnHome,setView){
   aerial.onclick=()=>{
     cancelWalk();
     if(vista===overhead){setVista(null);setView(0,.32,7.8);}
-    else {setVista(overhead);setView(-.32,1.03,94);}
+    else {setVista(overhead);setView(-.32,1.03,116);}
   };
   function place([x,z],yaw,view=null){
     cancelWalk();cupTime=0;setVista(view?.aim||null);
@@ -115,8 +115,8 @@ export function exploreDestination(W,name,returnHome,setView){
     if(vista)focus.set(...vista);else focus.set(pos.x,pos.y+1.28,pos.z);
     direction.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));
     let d=Math.max(4,Math.min(distance,78));
-    if(vista===overhead)d=Math.min(240,distance*Math.max(1,1/camera.aspect));
-    else if(vista)d*=Math.min(1.6,Math.max(1,1.3/camera.aspect));
+    if(vista===overhead)d=Math.min(345,distance*Math.max(mobile?1.45:1,1/camera.aspect));
+    else if(vista)d*=Math.min(2.8,Math.max(1,1.33/camera.aspect));
     else if(d<20){
       for(let t=.48;t<d;t+=.24){
         const x=pos.x+direction.x*t,z=pos.z+direction.z*t;
@@ -133,7 +133,7 @@ export function exploreDestination(W,name,returnHome,setView){
     eye.add(group.position);focus.add(group.position);
     // Keep the subject in the open part of the frame beside the journal.
     const mobile=innerWidth<=720;
-    const offsetX=vista&&!mobile?-Math.min(157,innerWidth*.16):0;
+    const offsetX=vista&&!mobile?-Math.min(157,Math.max(0,(innerWidth-innerHeight)*.33)):0;
     const offsetY=vista&&mobile?Math.min(106,innerHeight*.14):0;
     if(camera.view?.offsetX!==offsetX||camera.view?.offsetY!==offsetY||
        camera.view?.fullWidth!==innerWidth||camera.view?.fullHeight!==innerHeight)

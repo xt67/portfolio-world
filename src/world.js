@@ -243,7 +243,7 @@ function frame(time){requestAnimationFrame(frame);const dt=document.hidden||paus
   const sipping=sipElapsed!==null;
   $('#interface').classList.toggle('sipping',sipping);
   gait+=((moving?1:0)-gait)*(1-Math.exp(-dt*14)); W.animateAvatar(reduced?0:time/1000,reduced?0:gait,seated||sailing,sipping?sipElapsed/CHAI_SECONDS:null);W.destination.visible=!!target;if(target)W.destination.position.set(target.x,W.town.heightAt(target.x,target.z)+.035,target.z);
-  const zoom=(innerWidth<700?1.28:1)*(touring?1.36:1);const focus=entered&&!overview?new T.Vector3(player.x,sailing?WATER_Y+.90:W.town.heightAt(player.x,player.z)+1,player.z):entered?new T.Vector3(0,0,-31):new T.Vector3(-1.8,1.22,5.65);const offset=entered&&!overview?new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance*zoom):(!entered?new T.Vector3(2.6,1.15,4.75):new T.Vector3(0,1,.8).normalize().multiplyScalar(Math.max(240,256/W.camera.aspect)*1.48));if(sailing&&!overview){
+  const zoom=(innerWidth<700?1.28:1)*(touring?1.36:1);const focus=entered&&!overview?new T.Vector3(player.x,sailing?WATER_Y+.90:W.town.heightAt(player.x,player.z)+1,player.z):entered?new T.Vector3(0,0,-6):new T.Vector3(-1.8,1.22,5.65);const offset=entered&&!overview?new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance*zoom):(!entered?new T.Vector3(2.6,1.15,4.75):new T.Vector3(0,1,.8).normalize().multiplyScalar(Math.max(390,490/W.camera.aspect)));if(sailing&&!overview){
     // Keep the lens in the channel while passing beneath a deck, including on approach.
     const gap=Math.min(...bridges.map(b=>Math.abs(player.z-b.z)-b.width/2));
     const near=1-T.MathUtils.smoothstep(gap,3,18);
@@ -274,8 +274,9 @@ function frame(time){requestAnimationFrame(frame);const dt=document.hidden||paus
     }
     camera.position.lerp(desired,reduced?1:1-Math.exp(-dt*(touring?6.5:5)));
   }
-  camera.lookAt(focus);nearby=locations.find(l=>Math.hypot(player.x-l.x,player.z-l.z)<7);$('#area').textContent=sailing?riverLocation(player.z):nearby?nearby.name:(Math.abs(player.x)<8&&Math.abs(player.z)<8?'Arrival plaza':W.town.roadName(player.x,player.z));$('#nearby').style.display=nearby&&entered&&!dialog.open?'block':'none';if(nearby)$('#nearby').textContent=`E · ${nearby.id==='autocar'?'Explore the garage':`Explore ${nearby.name}`} ↗`;$('#map-player').setAttribute('cx',player.x);$('#map-player').setAttribute('cy',player.z);
+  camera.lookAt(focus);nearby=locations.find(l=>Math.hypot(player.x-l.x,player.z-l.z)<7);$('#area').textContent=sailing?riverLocation(player.z):nearby?nearby.name:(Math.abs(player.x)<8&&Math.abs(player.z)<8?'Arrival plaza':W.town.roadName(player.x,player.z));$('#nearby').style.display=nearby&&entered&&!overview&&!dialog.open?'block':'none';if(nearby)$('#nearby').textContent=`E · ${nearby.id==='autocar'?'Explore the garage':`Explore ${nearby.name}`} ↗`;$('#map-player').setAttribute('cx',player.x);$('#map-player').setAttribute('cy',player.z);
   const atlas=entered&&(overview||distance>125);
+  document.body.classList.toggle('world-atlas',atlas);
   const clip=atlas?2:Math.min(1.5,Math.max(.16,distance*.024));
   if(camera.near!==clip){camera.near=clip;camera.updateProjectionMatrix();}
   W.scene.fog.near=atlas?camera.position.length()+80:flightTo?210:Math.max(17,distance*1.7);

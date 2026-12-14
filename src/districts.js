@@ -57,6 +57,8 @@ export function districtMap(kind,rng){
       p.fillStyle=i%2?'#d08b5f':'#659e93';p.fillRect(-.08,.72,.16,.54);p.restore();
     }
   }
+  p.fillStyle='#b19b80';p.fillRect(-16.32,12.75,6.53,5.7);
+  p.fillStyle='#dfc9a7';p.fillRect(-16.2,12.92,6.4,5.38);
   p.fillStyle='#515361';p.fillRect(-9.85,10,3.7,15);
   for(const s of [-1,1]){
     p.fillStyle='#eee9cc';p.fillRect(-8+s*1.6,10.25,.07,14.5);

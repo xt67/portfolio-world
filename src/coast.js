@@ -52,12 +52,13 @@ export function cityHeight(kind,x,z){
   if(gulf){
     // Open channel from the Pearl basin to the Gulf. Flat pads support the buildings.
     const bay=Math.hypot((x-15)/5.55,(z+6)/4.52);
-    const channel=Math.abs(z+6-.16*Math.max(0,x-19));
-    const marina=Math.max(1-ease(.78,1,bay),ease(15,18,x)*(1-ease(1.65,2.65,channel)));
+    const mouth=ease(21,35,x);
+    const channel=Math.abs(z+6-.16*Math.max(0,x-19)+mouth*.85*Math.sin(.55*x));
+    const marina=Math.max(1-ease(.7,1.04,bay),ease(15,18,x)*(1-ease(1.65+mouth,2.65+3.8*mouth,channel)));
     const creek=ease(20.8,24,-x+.84*Math.sin(.24*z))*(1-ease(13,21,Math.abs(z)));
     rise=-3.4*Math.max(creek,marina);
-    const dunes=hill(14,13,8,3,2.55)+hill(5,20,8,3,2.2)+hill(-17,17,6,3,1.75)+hill(7,5,5,3,.58);
-    rise+=dunes*ease(1,4,z)*(1-ease(23,27,r))*(1-ease(-4,-6,x)*ease(-14,-12,x)*ease(6,10,z));
+    const dunes=hill(14,13,8,3,2.55)+hill(5,20,8,3,2.2)+hill(-20,19,5,3,1.55)+hill(7,5,5,3,.58);
+    rise+=dunes*ease(1,4,z)*(1-ease(23,27,r))*(1-ease(-4,-6,x)*ease(-20,-16.5,x)*ease(6,10,z));
   }else{
     const hills=hill(-13,-26,8,4,5.7)+hill(5,-27,10,4,6.8)+hill(22,-17,6,6,4.8)
       +hill(-25,2,5,10,3.3)+hill(15,20,8,5,2.7);
@@ -65,7 +66,7 @@ export function cityHeight(kind,x,z){
     // A sheltered lake cove on the west side of town.
     const cove=Math.hypot((x+23)/6,(z-7)/4.5);
     rise*=1-ease(3,6,z)*(1-ease(8,12,z))*ease(15,20,-x);
-    rise-=3.7*Math.max(1-ease(.56,1.05,cove),ease(23,27,-x)*(1-ease(1.9,4,Math.abs(z-7))));
+    rise-=3.7*Math.max(1-ease(.56,1.05,cove),ease(21,26,-x)*(1-ease(1.6,4.2+2.8*ease(26,33,-x),Math.abs(z-7-.78*Math.sin(.55*x)))));
   }
   return -.075+rise-slope;
 }
