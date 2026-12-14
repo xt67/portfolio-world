@@ -8,10 +8,10 @@ export {locations};
 export function createWorld(canvas,look){
  const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setClearColor(0x214f57);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;
  const scene=new T.Scene();scene.fog=new T.Fog(0xc9ccc0,210,550);const camera=new T.PerspectiveCamera(42,1,.1,1750);camera.position.set(46,53,59);camera.lookAt(0,0,0);
- const hemi=new T.HemisphereLight(0xfff9f2,0x9baabd,1.88);scene.add(hemi);const sun=new T.DirectionalLight(0xffe2bd,2.8);sun.position.set(-74,105,69);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:.5,far:340});sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;scene.add(sun);
+ const hemi=new T.HemisphereLight(0xfff9f2,0x9baabd,1.88);scene.add(hemi);const sun=new T.DirectionalLight(0xffe2bd,2.8);sun.position.set(-74,105,69);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-95,right:95,top:95,bottom:-95,near:.5,far:340});sun.shadow.bias=-.00012;sun.shadow.normalBias=.018;scene.add(sun,sun.target);
  const rim=new T.DirectionalLight(0xb0e5ff,1.24);rim.position.set(40,42,-65);scene.add(rim);
  const fill=new T.DirectionalLight(0xfff3dd,.84);scene.add(fill,fill.target);
- const updateLight=()=>{fill.position.copy(camera.position);fill.position.y+=3;fill.target.position.copy(avatar.position);};
+ const updateLight=()=>{fill.position.copy(camera.position);fill.position.y+=3;avatar.getWorldPosition(fill.target.position);};
  const world=new T.Group();scene.add(world);const interactables=[],obstacles=[],animated=[];const materialCache=new Map();
  function mat(color){if(!materialCache.has(color))materialCache.set(color,new T.MeshStandardMaterial({color,roughness:.85}));return materialCache.get(color);}
  function mesh(parent,geo,color,x=0,y=0,z=0){const m=new T.Mesh(geo,mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
@@ -54,5 +54,11 @@ export function createWorld(canvas,look){
  footShadow.rotation.x=-Math.PI/2;footShadow.position.y=.025;avatar.add(footShadow);
  function resize(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}addEventListener('resize',resize);resize();
  function night(enabled){town.night(enabled);weather.night(enabled);renderer.setClearColor(enabled?0x142d40:0x214f57);scene.fog.color.set(enabled?0x22394d:0xc9ccc0);sun.intensity=enabled?.34:2.8;hemi.intensity=enabled?.68:1.88;rim.intensity=enabled?.48:1.24;fill.intensity=enabled?.59:.84;}
- return {T,updateLight,weather,renderer,scene,camera,world,track,car,avatar,setAvatar,animateAvatar,marker,destination,interactables,obstacles,animated,night,town};
+ function lightRegion([x,z]=[0,0]){
+   const radius=x?39:95;
+   sun.position.set(x-74,105,z+69);sun.target.position.set(x,0,z);
+   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius});
+   sun.shadow.camera.updateProjectionMatrix();
+ }
+ return {T,lightRegion,updateLight,weather,renderer,scene,camera,world,track,car,avatar,setAvatar,animateAvatar,marker,destination,interactables,obstacles,animated,night,town};
 }

@@ -78,3 +78,40 @@ dialog.wardrobe-dialog {
 .card-primary::after{content:"";position:absolute;inset:0}
 .repo-tile:focus-within{outline:2px solid #438572;outline-offset:2px}
 .featured-projects>a{color:inherit;text-decoration:none}
+
+.destination-ui{--accent:#245546}
+.destination-ui.qatar{--accent:#83384a}
+.destination-ui .postcard{width:min(304px,43vw);padding:19px 18px 16px;border:1px solid #fff8ea99;background:#fff9ebf5;box-shadow:0 10px 44px #112b3330;border-radius:19px}
+.destination-ui .postcard small{text-transform:uppercase;letter-spacing:.14em;font-weight:700;color:var(--accent)}
+.destination-ui .postcard h1{margin:5px 0 12px;letter-spacing:-.035em;color:#17332f}
+.destination-ui .photo-controls{display:grid;grid-template-columns:36px 1fr 36px;gap:4px;align-items:center;text-align:center;margin-bottom:14px}
+.destination-ui .photo-controls strong{display:block;font-size:13px}
+.destination-ui .page-count{color:#846853;font-size:10px;letter-spacing:.15em}
+.destination-ui .photo-controls button{border-radius:50%;width:36px;height:36px;padding:0;font-size:19px}
+.destination-ui .postcard summary{font-size:13px;color:var(--accent)}
+.destination-ui .postcard details img{object-fit:cover;aspect-ratio:1.64}
+.destination-ui .tea-stop button{font-size:13px;border-radius:20px;padding:9px 12px}
+.destination-ui .viewpoint{color:#fff;background:var(--accent);border-color:transparent}
+.destination-ui .island-actions{position:absolute;right:18px;top:18px;display:flex;gap:8px}
+.destination-ui .island-actions button{position:static;background:#102c32e8;color:#fff8e4;border:1px solid #fff4;padding:11px 17px;border-radius:32px;font-size:14px}
+.destination-ui button:hover{filter:brightness(1.15)}
+.destination-ui .island-guide{border-radius:30px;padding:11px 21px;background:#102c32de}
+@media(max-width:720px){
+ .destination-ui .postcard{inset:auto 10px max(10px,env(safe-area-inset-bottom));padding:12px 14px;width:auto;max-height:43dvh}
+ .destination-ui .postcard h1{font-size:23px;margin:2px 0 7px}
+ .destination-ui .postcard small{font-size:9px}
+ .destination-ui .postcard details{position:relative;padding:0;border:0}
+ .destination-ui .postcard summary{position:absolute;right:0;top:-100px}
+ .destination-ui .photo-controls{margin-bottom:6px}
+ .destination-ui .tea-stop{margin-top:5px}
+ .destination-ui .tea-stop button{flex:auto}
+ .destination-ui .island-actions{right:10px;top:10px}
+ .destination-ui .island-guide{display:none}
+}
+
+@media(max-width:720px){
+ .destination-ui .island-actions{left:10px;justify-content:flex-end;gap:5px}
+ .destination-ui .island-actions button{padding:10px 12px;font-size:12px}
+ .destination-ui .postcard summary{top:-92px}
+}
+.destination-ui .island-actions .aerial[aria-pressed=true]{background:var(--accent)}

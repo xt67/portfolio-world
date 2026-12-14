@@ -5,7 +5,8 @@ import {WATER_Y,upstreamHeading} from './sailing.js';
 import {buildAircraft} from './aircraft.js';
 import {createAvatar} from './avatar.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {paintTownGround} from './art-direction.js';
+import {landscape} from './terrain.js';
+import {townHeight,riverHeight,beachWalk} from './coast.js';
 import {LAND,riverX,RIVER_HALF,BANK_HALF,bridges,bridgeDeckHeight,bridgePiers,roads,paths,locations,insideLand,terrainAllows,blockedByObjects,makeScenery,nearestRoad,canPlace} from './navigation.js';
 
 // The approach rises from the paved surface to the structural deck.
@@ -17,22 +18,26 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   const roadY=.39;
   function group(x,z,y=.3){const g=new T.Group();g.position.set(x,y,z);world.add(g);return g;}
   function action(object,id){object.userData.action=id;interactables.push(object);return object;}
-  function ribbon(points,width,color,y){
-    const vertices=[],edges=points.map((p,i)=>{
-      const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz)||1;
-      return [[p[0]-dz/len*width/2,y,p[1]+dx/len*width/2],[p[0]+dz/len*width/2,y,p[1]-dx/len*width/2]];
-    });
-    for(let i=1;i<edges.length;i++){const [al,ar]=edges[i-1],[bl,br]=edges[i];vertices.push(...al,...ar,...bl,...bl,...ar,...br);}
-    const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();
-    const m=new T.Mesh(geo,new T.MeshStandardMaterial({color,side:T.DoubleSide,roughness:.9}));m.receiveShadow=true;world.add(m);return m;
+  const shore=landscape(world,'home');
+  // Both banks and the river follow the land down into the estuary. Sample
+  // across the width as well as along it where the shoreline cuts diagonally.
+  function channel(width,color,offset){
+    const v=[],indices=[],cols=24;
+    for(let j=0;j<=800;j++){
+      const z=j*.25-100;
+      for(let i=0;i<=cols;i++){
+        const x=riverX(z)+width*(2*i/cols-1),k=j*(cols+1)+i;
+        v.push(x,riverHeight(x,z)+offset,z);
+        if(i&&j)indices.push(k-cols-2,k-1,k-cols-1,k-cols-1,k-1,k);
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(indices);g.computeVertexNormals();
+    const m=new T.Mesh(g,new T.MeshStandardMaterial({color,roughness:.7}));
+    m.receiveShadow=true;world.add(m);return m;
   }
-  const coast=new T.Shape();LAND.forEach(([x,z],i)=>i?coast.lineTo(x,-z):coast.moveTo(x,-z));coast.closePath();
-  const land=new T.Mesh(new T.ExtrudeGeometry(coast,{depth:3.2,bevelEnabled:false}),[mat(0x8fa57a),mat(0xa78e6a)]);paintTownGround(land.material[0]);land.rotation.x=-Math.PI/2;land.position.y=-2.9;land.receiveShadow=true;world.add(land);
-  // Sand follows the actual jagged coast instead of a square bounding platform.
-  ribbon([...LAND,LAND[0]],2.4,0xc5b58a,.315);
-  const riverPoints=[];for(let z=-90;z<=85;z+=.5)if(insideLand(riverX(z),z))riverPoints.push([riverX(z),z]);
-  ribbon(riverPoints,BANK_HALF*2,0xc9b98d,.32);
-  const river=action(ribbon(riverPoints,RIVER_HALF*2,0x348c98,.335),'river');
+  channel(BANK_HALF,0xd4bc90,-.015);
+  const river=action(channel(RIVER_HALF,0x348c98,0),'river');
   const streamTime={value:0};
   river.material.onBeforeCompile=shader=>{
     shader.uniforms.streamTime=streamTime;
@@ -269,7 +274,7 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   }
   function activate(id){if(id==='lab')labActive=true;if(id==='ccp')crewActive=true;return id==='lab'?labActive:crewActive;}
   function tick(dt,reduced){
-    elapsed+=dt;streamTime.value=reduced?0:elapsed;district.tick(reduced?0:elapsed);
+    elapsed+=dt;shore.tick(reduced?0:elapsed);streamTime.value=reduced?0:elapsed;district.tick(reduced?0:elapsed);
     for(const b of boats){
       if(b===activeBoat)continue;
       b.g.position.y=WATER_Y+(reduced?0:.018*Math.sin(elapsed*1.5+b.base));
@@ -315,12 +320,13 @@ export function buildTown({T,world,box,cyl,sphere,text,tree,obstacles,car,mat,in
   const obstaclesForBoat=boats.map(boat=>[
     ...riverObstacles,...boats.filter(other=>other!==boat).map(({g})=>({x:g.position.x,z:g.position.z,w:1.55,d:3.45}))
   ]);
-  function blocked(x,z,margin=.4){return !terrainAllows(x,z,margin)||blockedByObjects(x,z,margin>2?landObstacles:cells.get(key(x,z))||[],margin);}
-  function night(on){district.night(on);glass.emissiveIntensity=on?3:0;glow.visible=on;}
+  function blocked(x,z,margin=.4){return !(terrainAllows(x,z,margin)||(margin<1&&beachWalk(x,z)))||blockedByObjects(x,z,margin>2?landObstacles:cells.get(key(x,z))||[],margin);}
+  function night(on){shore.night(on);district.night(on);glass.emissiveIntensity=on?3:0;glow.visible=on;}
   let lastStreetX=Infinity,lastStreetZ=Infinity,street='';
   function roadName(x,z){if(Math.hypot(x-lastStreetX,z-lastStreetZ)>1){street=nearestRoad(x,z).road.name;lastStreetX=x;lastStreetZ=z;}return street;}
   const walkNetwork=[...roads,...paths];
   function heightAt(x,z){
+    if(!insideLand(x,z))return townHeight(x,z)+.015;
     const b=bridges.find(b=>Math.abs(x-b.x)<=b.length/2+1.45&&Math.abs(z-b.z)<=b.width/2);
     if(b)return roadHeight(b,x)+.015;
     if(Math.hypot(x,z)<7.5)return Math.hypot(x,z)<5.8?.495:.452;

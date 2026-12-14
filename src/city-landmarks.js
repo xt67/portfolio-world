@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-export function addCityLandmarks(group,trip,height){
+export function addCityLandmarks(group,trip,height,nightLevel){
   const materials=new Map(),blocks=[];
   let glassMap;
   const mat=color=>{
@@ -32,27 +32,43 @@ export function addCityLandmarks(group,trip,height){
     const n=24,vertices=[],colors=[],indices=[],uv=[];
     for(let j=0;j<levels.length;j++){
       const [y,cx,rx,rz,twist=0]=levels[j];
-      for(let i=0;i<n;i++){
-        const a=2*Math.PI*i/n+twist,k=j*n+i,next=j*n+(i+1)%n;
-        vertices.push(cx+rx*Math.cos(a),y,rz*Math.sin(a));uv.push(i/6,y/2.5);
+      for(let i=0;i<=n;i++){
+        const a=2*Math.PI*i/n+twist,k=j*(n+1)+i,next=k+1;
+        vertices.push(cx+rx*Math.cos(a),y,rz*Math.sin(a));uv.push(i/12,y/4.8);
         const tint=new T.Color(glass).multiplyScalar(.8+.19*Math.cos(a-.7)+.07*Math.sin(i*2.7));
         colors.push(tint.r,tint.g,tint.b);
-        if(j)indices.push(k-n,k,next,next,next-n,k-n);
+        if(j&&i<n)indices.push(k-n-1,k,next,next,next-n-1,k-n-1);
       }
     }
     const geo=new T.BufferGeometry();geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
     if(!glassMap){
       const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');
       for(let col=0;col<8;col++)for(let row=0;row<9;row++){
-        const shade=112+Math.round(16*Math.sin(col*.82)+8*Math.cos(row*3+col));
+        const shade=183+Math.round(16*Math.sin(col*.82)+8*Math.cos(row*3+col));
         ctx.fillStyle='rgb('+shade+','+(shade+23)+','+(shade+36)+')';ctx.fillRect(col*32,row*29,32,29);
-        ctx.fillStyle=(row*11+col*3)%8===0?'#b8a690':'#889eac';ctx.fillRect(col*32+1,row*29+1,30,4);
-        ctx.fillStyle='#667b8a';ctx.fillRect(col*32,row*29,1,29);
+        ctx.fillStyle=(row*11+col*3)%8===0?'#ffe2ad':'#cadce1';ctx.fillRect(col*32+1,row*29+1,30,4);
+        ctx.fillStyle='#526f79';ctx.fillRect(col*32,row*29,1,29);
       }
       glassMap=new T.CanvasTexture(c);glassMap.colorSpace=T.SRGBColorSpace;glassMap.wrapS=glassMap.wrapT=T.RepeatWrapping;
     }
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
-    const surface=new T.Mesh(geo,new T.MeshStandardMaterial({map:glassMap,vertexColors:true,metalness:.10,roughness:.42,emissive:warm?0x40313d:0x283c48,emissiveIntensity:.60,side:T.DoubleSide}));surface.position.set(x,0,z);parent.add(surface);surface.castShadow=true;
+    const surface=new T.Mesh(geo,new T.MeshStandardMaterial({map:glassMap,vertexColors:true,metalness:.10,roughness:.42,emissive:warm?0x40313d:0x283c48,emissiveIntensity:.60,side:T.DoubleSide}));surface.material.onBeforeCompile=shader=>{
+      shader.uniforms.cityNight=nightLevel;
+      shader.fragmentShader='uniform float cityNight;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 sight=normalize(vViewPosition);
+        vec3 skyRay=inverseTransformDirection(reflect(-sight,normal),viewMatrix);
+        float sheen=smoothstep(-.16,.58,skyRay.y+.054*sin(skyRay.x*31.));
+        vec3 sky=mix(vec3(.055,.19,.24),vec3(.49,.83,.94),sheen);
+        outgoingLight+=sky*(.13+.48*pow(1.-abs(dot(sight,normal)),2.))*min(1.,length(ambientLightColor)+.32);
+        vec2 pane=vMapUv*vec2(8.,9.);
+        float occupied=step(.66,fract(sin(dot(floor(pane),vec2(18.2,79.5)))*43758.54));
+        vec2 frame=abs(fract(pane)-.5);
+        float light=occupied*(1.-smoothstep(.32,.47,max(frame.x,frame.y)));
+        outgoingLight+=cityNight*light*vec3(1.2,.66,.23);
+        #include <opaque_fragment>
+      `);
+    };
+    surface.position.set(x,0,z);parent.add(surface);surface.castShadow=true;
     const [topY,topX,topW,topD]=levels.at(-1);
     const roof=mesh(parent,new T.CylinderGeometry(1,1,.08,n),warm?0x9c939c:0x95a6ad,x+topX,topY,z);roof.scale.set(topW,1,topD);
     const lines=[],ribs=[];
@@ -88,7 +104,7 @@ export function addCityLandmarks(group,trip,height){
   }
 
   function stadium(){
-    const x=-10,z=-7,g=origin(x,z);
+    const x=-10,z=-7,g=origin(x,z);g.name="stadium";
     const oval=(rx,rz,y,h,color)=>{
       const m=mesh(g,new T.CylinderGeometry(1,1,h,80),color,0,y,0);m.scale.set(rx,1,rz);
     };
@@ -124,41 +140,60 @@ export function addCityLandmarks(group,trip,height){
 
   if(trip.feature==='qatar'){
     const skyline=origin(0,-22);
-    for(const [x,z,h,w,shape,c] of [[-16,2,8,1.2,0,0x628a99],[-13,0,10,1.1,1,0x7595a6],[-4,-1,12,1.3,2,0x476d84],[0,0,9.5,1.4,3,0x949ca3],[3,1,10,1.35,1,0x567989],[6,1,9,1.1,2,0xb19a83],[9,3,8.4,1.1,0,0x7d9399]]){
-      const levels=[[0,0,w,.88],[.56*h,shape===0?.25:0,w*(shape===1?.65:1),1],[h,shape===0?.52:0,w*(shape===3?.4:1),.94]];
+    blocks.push([-8,-14,3.91,1.78]);
+    for(const [x,z,h,w,shape,c] of [[-16,2,9,1.24,0,0x4298b2],[-12.7,0,14,1.31,1,0x90bfc3],[-8.1,-1,10,1.42,0,0xc99569],[-4,-1,15,1.54,2,0x197e9d],[0,0,16,1.6,3,0x9fcad4],[3.7,1,12,1.45,1,0x268b98],[7,1,10,1.33,2,0xc49b72],[10.3,2,13.4,1.48,0,0x4592b6],[14,3,8.9,1.25,1,0x74bec0],[17,4,7,1.15,3,0xc6906b]]){
+      blocks.push([x,z-22,w+.16,1.2]);
+      const levels=[[-.68,0,w,.88],[.56*h,shape===0?.25:0,w*(shape===1?.65:1),1],[h,shape===0?.52:0,w*(shape===3?.4:1),.94]];
       if(shape===3)levels.push([h+.9,0,.06,.05]);tower(skyline,x,z,levels,c);
     }
+    // Lattice screen over the cylindrical glass tower. Each pair of
+    // diagonals meets again at the next floor band.
+    const screen=[];
+    for(let i=0;i<16;i++)for(let j=0;j<12;j++)for(const sign of [-1,1]){
+      for(let k=0;k<=1;k++){
+        const a=(i+sign*k)*Math.PI/8,t=(j+k)/12;
+        const radius=t<.56?.88+.12*t/.56:1-.06*(t-.56)/.44;
+        screen.push(-8.1+.52*t+1.48*Math.cos(a),10*t,-1+(radius+.05)*Math.sin(a));
+      }
+    }
+    const frame=new T.BufferGeometry();
+    frame.setAttribute('position',new T.Float32BufferAttribute(screen,3));
+    skyline.add(new T.LineSegments(frame,new T.LineBasicMaterial({color:0xffd79d})));
     const twins=origin(-8,-14);
     for(const s of [-1,1]){
       const levels=[[0,0,1.9,1.75],[1.7,s*.4,1.45,1.61],[3.4,s*1.65,1.12,1.39],[5.7,s*2.53,.96,1.12],[8.6,s*2.85,.93,.99],[11.5,s*2.58,.77,.86],[12.4,s*2.42,.68,.75]];
-      tower(twins,0,0,levels,0x615976,true);
+      tower(twins,0,0,levels,0x96664e,true);
       for(const k of [-.5,.5])rod(twins,[s*2.42+k,12.32,.12],[s*2.25+k,13.31,.12],.054,0xbab0c1);
     }
-    const marina=origin(15,-6);marina.position.y=0;
-    for(let i=0;i<12;i++){
-      const a=(i/13)*Math.PI*1.78+.14,xx=5.6*Math.cos(a),zz=4.4*Math.sin(a),h=1.65+.36*(i%4);
-      const b=box(marina,xx,h/2+.2,zz,1.35,h,1.4,i%2?0xca9d7d:0xe2c19b);b.rotation.y=-a;
-      ball(marina,xx,h+.18,zz,.68,.29,.68,0xb38466);
+    blocks.push([15,-6,5.65,4.61]);
+    for(let i=0;i<13;i++){
+      const a=.66+i*(Math.PI*2-1.32)/12,xx=15+6.46*Math.cos(a),zz=-6+5.52*Math.sin(a);
+      const g=origin(xx,zz),h=2.2+.61*(i%4);
+      g.rotation.y=-Math.PI/2-a;
+      box(g,0,h/2-.48,0,1.91,h+1,1.71,i%2?0xd89a68:0xf3d7af);
+      box(g,0,h+.04,0,2,.14,1.85,0xfff1c6);
+      ball(g,0,h+.13,0,.68,.39,.68,0xbc6541);
+      for(const s of [-1,1]){
+        for(let row=.55;row<h-.2;row+=.91)box(g,0,row,s*.88,1.51,.63,.054,0x347787);
+        box(g,0,h*.52,s*.95,1.92,.12,.46,0xf4d0a2);
+      }
+      blocks.push([xx,zz,1.32]);
     }
-    for(let i=0;i<9;i++){const a=i/9*Math.PI*1.6;const boat=ball(marina,3.8*Math.cos(a),-1.30,2.7*Math.sin(a),.17,.12,.55,0xf5edd7);boat.rotation.y=-a;}
     camel(6,5,.65,1);camel(8.8,4,.30,.91);
   }else {
     stadium();
-    // A leafy belt of apartment blocks gives the stadium and works their city context.
-    for(let i=0;i<18;i++){
-      const a=-.65+i*.105, x=20.8*Math.cos(a),z=20.8*Math.sin(a);
-      const g=origin(x,z),w=1.7+(i%3)*.25,h=2.1+(i%4)*.64;
-      box(g,0,h/2,0,w,h,1.48,[0xcaad96,0xcbbaa0,0xaac0b4,0xb99f8a][i%4]);
-      box(g,0,h+.04,0,w+.14,.13,1.61,0xe0d2b9);
-      for(let k=0;k<3;k++)for(let j=.72;j<h;j+=.82)box(g,(k-1)*.49,j,.755,.27,.39,.07,0x5d797b);
-      blocks.push([x,z,w/2,.82]);
-    }
-    for(let i=0;i<36;i++){
-      const a=i*2.39996, r=18.5+(i%4)*1.23, x=r*Math.cos(a),z=r*Math.sin(a);
-      if(z<-12||x>13||Math.abs(x+8)<2.8&&z>11||Math.hypot(x+10,z+7)<7||Math.hypot(x-5,z-13)<2.3)continue;
-      const g=origin(x,z);rod(g,[0,0,0],[.08,1.65,0],.12,0x715e49);
-      for(let j=0;j<3;j++)ball(g,.55*Math.cos(2.2*j),1.85+.3*(j%2),.48*Math.sin(2.2*j),.91,1.03,.83,[0x63835d,0x799363,0x53795e][j]);
-      blocks.push([x,z,.45]);
+    const field=group.getObjectByName("stadium");
+    const circle=mesh(field,new T.TorusGeometry(.66,.023,5,40),0xfff8d8,0,.91,0);
+    circle.rotation.x=Math.PI/2;
+    for(const s of [-1,1]){
+      for(const z of [-.59,.59])rod(field,[3.62*s,.88,z],[3.62*s,1.37,z],.032,0xfff8d8);
+      rod(field,[3.62*s,1.37,-.59],[3.62*s,1.37,.59],.032,0xfff8d8);
+      box(field,2.7*s,.895,0,.046,.014,2.4,0xfff8d8);
+      for(const z of [-1.2,1.2])box(field,3.15*s,.895,z,.94,.014,.043,0xfff8d8);
+      for(let i=0;i<13;i++){
+        const a=Math.PI*(.18+.64*i/12);
+        rod(field,[6.9*Math.cos(a),2.7,s*5.15*Math.sin(a)],[5.1*Math.cos(a),2.95,s*3.78*Math.sin(a)],.045,0xeae4cd);
+      }
     }
   }
 
