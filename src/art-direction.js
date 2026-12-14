@@ -12,15 +12,15 @@ function texture(width,height,paint) {
 
 export function paintTownGround(material){
   const map=texture(256,256,ctx=>{
-    const rand=random(237);ctx.fillStyle='#c9c48d';ctx.fillRect(0,0,256,256);
+    const rand=random(237);ctx.fillStyle='#88bb73';ctx.fillRect(0,0,256,256);
     for(let i=0;i<4400;i++){
       const x=rand()*256,y=rand()*256;
-      ctx.fillStyle=['#d3d29c','#bcb881','#adad78','#c4c28e','#e2d09f'][i%5];ctx.globalAlpha=.2+rand()*.35;
+      ctx.fillStyle=['#a9d77e','#7bac62','#5e9c63','#81be72','#c4d680'][i%5];ctx.globalAlpha=.2+rand()*.35;
       ctx.beginPath();ctx.ellipse(x,y,.7+rand()*4,.3+rand()*1.4,-.3,0,2*Math.PI);ctx.fill();
     }
   });
   map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(.11,.11);
-  material.color.set(0xc6cd98);material.map=map;
+  material.color.set(0xe1f4db);material.map=map;
 }
 
 export function atmosphere(scene,water){
@@ -69,53 +69,6 @@ export function illustratedWall(group,tile,x,y,z,width,height,angle=0){
   for(let i=0;i<uv.count;i++)uv.setXY(i,u+.002+uv.getX(i)*.496,v+.002+uv.getY(i)*.496);
   const wall=new T.Mesh(geo,illustrationMaterial);wall.position.set(x,y,z);wall.rotation.y=angle;wall.receiveShadow=true;group.add(wall);
 }
-export function paintHouse(group,house){
-  const gulf=house.tint%2===0,tile=gulf?'courtyard':'townhouse';
-  for(const side of [-1,1])illustratedWall(group,tile,side*(house.w/2+.024),house.height/2,0,house.d*.993,house.height*.997,side*Math.PI/2);
-  illustratedWall(group,tile,0,house.height/2,house.d/2+.026,house.w*.996,house.height*.998);
-  illustratedWall(group,gulf?'souq':tile,0,house.height/2,-house.d/2-.024,house.w*.99,house.height*.998,Math.PI);
-}
-
-function treeArt(palm){
-  return texture(256,320,ctx=>{
-    const rand=random(palm?149:287);
-    ctx.lineCap='round';
-    if(palm){
-      ctx.strokeStyle='#795a46';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(129,319);ctx.quadraticCurveTo(151,203,125,109);ctx.stroke();
-      for(let j=0;j<18;j++){const f=j/18;ctx.strokeStyle='#bc9b71';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(127+9*Math.sin(f*3),308-f*181);ctx.lineTo(135+9*Math.sin(f*3),306-f*181);ctx.stroke();}
-      for(let i=0;i<16;i++){
-        const angle=i*Math.PI*2/16+.08*rand(),sx=Math.cos(angle)*(.72+.27*rand()),sy=Math.sin(angle);
-        for(let k=0;k<43;k++){
-          const f=k/43,x=126+119*sx*f,y=106+65*sy*f-50*Math.sin(Math.PI*f)+20*f*f;
-          ctx.strokeStyle=['#345c4d','#477257','#75905d','#8c9c65'][i%4];ctx.lineWidth=2.5;
-          for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+side*sx*2,y+5,x+side*(7+Math.sin(Math.PI*f)*9),y+8+Math.sin(Math.PI*f)*13);ctx.stroke();}
-        }
-      }
-    }else{
-      ctx.strokeStyle='#735f4b';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(125,319);ctx.quadraticCurveTo(136,220,118,163);ctx.stroke();
-      for(let i=0;i<17;i++){const x=46+rand()*160,y=66+rand()*113;ctx.lineWidth=3+rand()*5;ctx.beginPath();ctx.moveTo(125,234-rand()*34);ctx.quadraticCurveTo((x+125)/2,y+49,x,y);ctx.stroke();}
-      for(let j=0;j<2500;j++){
-        const a=rand()*2*Math.PI,r=Math.sqrt(rand()),x=128+Math.cos(a)*110*r,y=129+Math.sin(a)*93*r+12*Math.sin(a*5);
-        const light=(1-r)*.5+(128-y)/200+rand()*.45;
-        ctx.fillStyle=light>.62?'#a0ad70':light>.36?'#849b68':light>.1?'#64835d':'#426b56';
-        ctx.beginPath();ctx.ellipse(x,y,4+rand()*9,2+rand()*5,-.35,0,2*Math.PI);ctx.fill();
-      }
-    }
-  });
-}
-export function plantPaintedTrees(world,trees,action){
-  for(const palm of [false,true]){
-    const instances=trees.filter((t,i)=>(i%4===0)===palm);
-    const mat=new T.MeshStandardMaterial({map:treeArt(palm),roughness:1,side:T.DoubleSide,alphaTest:.47});
-    const geo=new T.PlaneGeometry(palm?3.9:3.6,palm?5:4.6);geo.translate(0,(palm?5:4.6)/2,0);
-    const mesh=new T.InstancedMesh(geo,mat,instances.length*2),dummy=new T.Object3D();
-    instances.forEach((tree,i)=>{
-      dummy.position.set(tree.x,.3,tree.z);dummy.scale.setScalar(tree.scale);
-      for(let j=0;j<2;j++){dummy.rotation.y=i*1.87+j*Math.PI/2;dummy.updateMatrix();mesh.setMatrixAt(i*2+j,dummy.matrix);}
-    });
-    mesh.castShadow=mesh.receiveShadow=true;world.add(mesh);action(mesh,'look:Tree');
-  }
-}
 function scallopArch(width,height,rise,depth,stone) {
   const profile=new T.Shape(),half=width/2,leg=.22;
   profile.moveTo(-half,0);profile.lineTo(-half,height);profile.lineTo(half,height);profile.lineTo(half,0);
@@ -129,6 +82,12 @@ function scallopArch(width,height,rise,depth,stone) {
 }
 
 export function dressPavilion(g,color,box) {
+  box(g,9.65,.22,6.71,0,4.06,0,0x264950);
+  box(g,9.88,.12,6.93,0,4.23,0,color);
+  for(const side of [-1,1]){
+    for(let i=0;i<7;i++)box(g,.15,3.72,.095,side*4.39,2,-2.5+i*.31,0xb4794b);
+    box(g,.58,.48,.56,side*4.28,.45,2.58,0x9c6946);
+  }
   const stone=new T.MeshStandardMaterial({color:0xe1c5a0,roughness:.93});
   for(let i=0;i<3;i++){
     const x=(i-1)*2.91;
@@ -140,7 +99,8 @@ export function dressPavilion(g,color,box) {
 }
 
 export function plazaTiles(){
-  const map=texture(512,512,ctx=>{
+  const map=texture(1024,1024,ctx=>{
+    ctx.scale(2,2);
     ctx.fillStyle='#e6d4ae';ctx.fillRect(0,0,512,512);ctx.translate(256,256);
     ctx.strokeStyle='#baa785';ctx.lineWidth=1;
     for(let p=-256;p<256;p+=32){ctx.strokeRect(-256,p,512,32);ctx.strokeRect(p,-256,32,512);}
@@ -152,5 +112,5 @@ export function plazaTiles(){
     }
     ctx.fillStyle='#dbcba7';ctx.beginPath();ctx.arc(0,0,98,0,Math.PI*2);ctx.fill();
   });
-  return new T.MeshBasicMaterial({map,side:T.DoubleSide});
+  return new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.87});
 }

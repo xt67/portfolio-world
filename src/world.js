@@ -1,3 +1,5 @@
+import {roll} from './neighbourhood.js';
+import {route} from './streets.js';
 import {CHAI_SECONDS} from './avatar.js';
 import {loadLook,saveLook,openWardrobe} from './wardrobe.js';
 import {journeys} from './journeys.js';
@@ -15,7 +17,7 @@ import {LAND,roads,riverX,bridges,RIVER_HALF} from './navigation.js';
 const $=s=>document.querySelector(s);
 $('#app').innerHTML=`<canvas id="world" aria-label="Rayan Rahman's interactive portfolio island"></canvas><div id="interface" class="onboarding"><header class="topbar"><a href="?" class="brand">rayan rahman <span>XT67 / A WORLD OF EXPERIMENTS</span></a><nav class="toolbar" aria-label="Portfolio navigation"><button class="glass" id="help">Help · Esc</button><button class="glass" id="wardrobe">Character</button><button class="glass" id="vehicle">Drive · C</button><button class="glass" id="overview">Map · O</button><button class="glass" id="passport">Trail <span id="stamp-count">0/5</span></button><button class="glass" id="menu">Explore ☰</button><button class="glass round" id="theme" aria-label="Switch to night mode">☾</button><button class="glass round" id="home" aria-label="Return to central plaza">⌂</button></nav></header><div class="title-card" id="title-card"><h1>Arrival plaza</h1><p>Drag to turn. Pick a lane or open the map.</p></div><div class="labels" id="labels"></div><div id="flight-status" class="flight-status glass" role="status"></div><div class="bottom-left"><div class="location glass"><small>YOU ARE HERE</small><span id="area">Arrival plaza</span><span id="travel-mode">ON FOOT</span></div></div><div class="instructions"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>C</kbd> switch walk / car · click ground to walk<br><kbd>E</kbd> interact · <kbd>M</kbd> menu · <kbd>O</kbd> world map</div><div class="map glass"><span>THE WORLD</span><svg viewBox="-151 -134 310 226" aria-label="Island overview">${Object.entries(journeys).map(([name,s])=>`<g class="map-region" data-region="${name}"><path transform="translate(${s.center.join(' ')})" d="M-24 5 Q-31 -9 -18 -18 T9 -21 Q28 -23 25 -7 T22 12 Q9 22 -6 19 T-24 5Z" fill="#bfaa84" stroke="#f1d5a4"/><text x="${s.center[0]}" y="${s.center[1]+4}" text-anchor="middle">${name}</text></g>`).join('')}<polygon points="${LAND.map(p=>p.join(',')).join(' ')}" fill="#487466" stroke="#a3bea0" stroke-width="1"/><polyline points="${Array.from({length:161},(_,i)=>[riverX(i-80),i-80].join(',')).join(' ')}" fill="none" stroke="#79c4ca" stroke-width="7"/>${roads.map(r=>`<polyline points="${r.points.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#ceb78c" stroke-width="${r.width*.6}"/>`).join('')}${locations.map(l=>`<circle class="mapdot" data-map="${l.id}" cx="${l.x}" cy="${l.z}" r="3"><title>${l.name}</title></circle>`).join('')}<circle id="map-player" r="1.9" fill="#fff" stroke="#234c45" stroke-width=".6"/></svg></div><div class="touchpad" aria-label="Walk controls"><button data-walk="arrowup" aria-label="Walk forward">↑</button><button data-walk="arrowleft" aria-label="Walk left">←</button><button data-walk="arrowdown" aria-label="Walk back">↓</button><button data-walk="arrowright" aria-label="Walk right">→</button></div><button class="hint" id="nearby"></button><div class="drive-hud"><div class="drive-stats glass"><span><b id="speed">0</b>SIM KM/H</span><span><b id="timer">45</b>SECONDS</span></div><div class="drive-actions"><button class="glass" id="reset-car">Reset car · R</button><button class="primary" id="finish">Finish drive ↗</button></div><div class="drive-tip glass" id="drive-tip">↑ / W accelerate · ← → / A D steer · ↓ / S brake / reverse</div><div class="drive-controls"><div><button data-drive="arrowleft" aria-label="Steer left">←</button><button data-drive="arrowright" aria-label="Steer right">→</button></div><div><button data-drive="arrowdown" aria-label="Brake / reverse">↓</button><button data-drive="arrowup" aria-label="Accelerate">↑</button></div></div></div><div class="welcome" id="welcome"><div class="welcome-card"><div class="eyebrow">RAYAN RAHMAN / XT67</div><h1>From Jamshedpur<br><em>to Qatar.</em></h1><p>I’m Rayan. I was born in Jamshedpur and spent my childhood in Qatar. Start in the neighbourhood, stop for chai, or catch a flight to either shore.</p><button class="primary" id="enter">Start exploring ↗</button> <button class="glass pick-look" id="welcome-look">Choose character</button><div class="keys">WASD / ARROWS TO MOVE · C TO SWITCH WALK / CAR<br>Touch controls available on mobile. Drag to orbit · Help for controls.</div></div></div></div><dialog id="detail" aria-label="Portfolio details"></dialog>`;
 let appearance=loadLook();
-let sailing=false,boatState={x:riverX(49),z:49,heading:Math.PI},yaw=.27,pitch=.24,distance=13,drag=null,dragged=false,flightTo='',island=null,departAt=0,pause=false;
+let sailing=false,boatState={x:riverX(49),z:49,heading:Math.PI},yaw=.42,pitch=.265,distance=8.2,drag=null,dragged=false,flightTo='',island=null,departAt=0,pause=false;
 const quotes=['A quiet moment can change the shape of a busy day.','Take the long way when you have time to notice it.','A small beginning is still a beginning.'];
 let sipElapsed=null;
 function standUp(){if(!seated)return;seated=false;for(let i=0;i<16;i++){const a=i*Math.PI/8,x=player.x+2.4*Math.cos(a),z=player.z+2.4*Math.sin(a);if(!W.town.blocked(x,z,.95)){player.x=x;player.z=z;break;}}}
@@ -122,7 +124,7 @@ function returnToAirport(){
   island?.dispose();island=null;flightTo='';keys.clear();target=null;overview=false;
   document.body.classList.remove('off-island','in-flight');
   $('#flight-status').style.display='none';
-  currentRegion='';distance=13;player.x=0;player.z=-55.4;
+  currentRegion='';distance=8.2;player.x=0;player.z=-55.4;
   airport();
 }
 function land(){
@@ -146,7 +148,13 @@ function airport(){
 function toggleVehicle(){standUp();if(sailing){landBoat();return;}if(!W||driving)return;if(!touring&&W.town.blocked(player.x,player.z,1.55)){show('<h2>Find room to drive</h2><p>Step clear of nearby objects, then press C to enter the car.</p>');return;}seated=false;enter();touring=!touring;target=null;arrivalAction=null;keys.clear();tourState={x:player.x,z:player.z,heading:W.avatar.rotation.y,speed:0};$('#vehicle').textContent=touring?'Walk · C':'Drive · C';$('#vehicle').setAttribute('aria-pressed',String(touring));document.querySelectorAll('[data-walk]').forEach(b=>b.setAttribute('aria-label',(touring?{arrowup:'Accelerate car',arrowdown:'Brake or reverse car',arrowleft:'Steer car left',arrowright:'Steer car right'}:{arrowup:'Walk forward',arrowdown:'Walk back',arrowleft:'Walk left',arrowright:'Walk right'})[b.dataset.walk]));$('#travel-mode').textContent=touring?'DRIVING · W / ↑ forward · S / ↓ reverse':'ON FOOT';$('#title-card').classList.add('hidden');}
 $('#vehicle').onclick=toggleVehicle;
 $('#overview').onclick=()=>{enter();overview=!overview;};
-function visit(id,instant=false){if(!W)return;landBoat();seated=false;enter();dialog.close();const l=locations.find(x=>x.id===id);overview=false;tourState.speed=0;target={x:l.x,z:l.z+4.6};arrivalAction=id;if(instant){player.x=target.x;player.z=target.z;target=null;arrivalAction=null;openPlace(id);}$('#title-card').classList.add('hidden');}
+let itinerary=[],gait=0;
+function navigate(point){
+  itinerary=route(player,point,W.town.blocked);
+  target=itinerary.shift()||null;
+  if(!target)arrivalAction=null;
+}
+function visit(id,instant=false){if(!W)return;landBoat();seated=false;enter();dialog.close();const l=locations.find(x=>x.id===id);if(touring)toggleVehicle();overview=false;tourState.speed=0;target={x:l.x,z:l.z+4.6};arrivalAction=id;if(instant){player.x=target.x;player.z=target.z;target=null;arrivalAction=null;openPlace(id);}else navigate(target);$('#title-card').classList.add('hidden');}
 function openPlace(id){if(id.startsWith('look:')){const label=id.slice(5);const observations={Tree:'Rest in the shade and watch the neighbourhood go by.',House:'A rooftop water tank catches the light above the awning.',Streetlight:'Switch between dusk and daylight to see the street lamps glow.',Bridge:'This crossing joins the two banks. Follow either lane to explore the next neighbourhood.',Street:'Follow the bends to the market, the research guild or the river.'};show(`<h2>${label}</h2><p>${observations[label]||'Look around this corner of the neighbourhood.'}</p><button class="secondary" id="look-around">Look around</button>`);const button=$('#look-around');
  if(label==='Streetlight'){button.textContent=night?'Switch to daylight':'Light the streets';button.onclick=()=>{$('#theme').click();dialog.close();};}
  else if(label==='Tree'){button.textContent='Pause in the shade';button.onclick=()=>{button.replaceWith(document.createTextNode(quotes[Math.floor(Math.random()*quotes.length)]));};}
@@ -180,7 +188,7 @@ const atlasLabels=Object.entries({...journeys,'Home neighbourhood':{center:[0,0]
   return {button,center:spec.center};
 });
 try{W=createWorld($('#world'),appearance);installDestinations(W);for(const [i,l]of locations.entries()){const button=document.createElement('button');button.className='place';button.innerHTML=`${l.name}`;button.onclick=()=>visit(l.id,true);$('#labels').append(button);hotspots.push({l,button});}document.querySelectorAll('[data-region]').forEach(el=>el.onclick=()=>visit('airport',true));document.querySelectorAll('[data-map]').forEach(el=>el.onclick=()=>visit(el.dataset.map,true));
- const ray=new W.T.Raycaster(),ground=new W.T.Plane(new W.T.Vector3(0,1,0),-.5);$('#world').addEventListener('pointerup',e=>{drag=null;if(island){if(!dragged)island.point(e);return;}if(flightTo)return;if(dragged||!entered||driving||dialog.open)return;ray.setFromCamera(new W.T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),W.camera);const hits=ray.intersectObjects(W.interactables,false);const hit=hits.find(h=>visibleInWorld(h.object));if(hit){const id=hit.object.userData.action;if(id.startsWith('board:')){if(!sailing)boardBoat(Number(id.slice(6)));return;}if(sailing&&id!=='river')landBoat();if(id==='visitor'){customize();return;}if(id==='vehicle')toggleVehicle();else if(id==='drive')consent();else {if(id==='bench'){const pos=hit.object.userData.seat||hit.object.getWorldPosition(new W.T.Vector3());seatTarget={x:pos.x,z:pos.z};}openPlace(id);}return;}if(touring||sailing)return;const point=new W.T.Vector3();if(ray.ray.intersectPlane(ground,point)&&!W.town.blocked(point.x,point.z)){standUp();target={x:point.x,z:point.z};arrivalAction=null;$('#title-card').classList.add('hidden');}});const wanted=new URLSearchParams(location.search).get('visit')?.toLowerCase();
+ const ray=new W.T.Raycaster(),ground=new W.T.Plane(new W.T.Vector3(0,1,0),-.5);$('#world').addEventListener('pointerup',e=>{drag=null;if(island){if(!dragged)island.point(e);return;}if(flightTo)return;if(dragged||!entered||driving||dialog.open)return;ray.setFromCamera(new W.T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),W.camera);const hits=ray.intersectObjects(W.interactables,false);const hit=hits.find(h=>visibleInWorld(h.object));if(hit){const id=hit.object.userData.action;if(id.startsWith('board:')){if(!sailing)boardBoat(Number(id.slice(6)));return;}if(sailing&&id!=='river')landBoat();if(id==='visitor'){customize();return;}if(id==='vehicle')toggleVehicle();else if(id==='drive')consent();else {if(id==='bench'){const pos=hit.object.userData.seat||hit.object.getWorldPosition(new W.T.Vector3());seatTarget={x:pos.x,z:pos.z};}openPlace(id);}return;}if(touring||sailing)return;const point=new W.T.Vector3();if(ray.ray.intersectPlane(ground,point)&&!W.town.blocked(point.x,point.z)){standUp();arrivalAction=null;navigate({x:point.x,z:point.z});$('#title-card').classList.add('hidden');}});const wanted=new URLSearchParams(location.search).get('visit')?.toLowerCase();
  const arrival=destinations.find(name=>name.toLowerCase()===wanted);
  if(arrival){enter();flightTo=arrival;land();}
  else if(wanted==='drive'){enter();consent();}
@@ -188,10 +196,15 @@ try{W=createWorld($('#world'),appearance);installDestinations(W);for(const [i,l]
  requestAnimationFrame(frame);
 }catch(error){console.error(error);$('#interface').innerHTML='<div class="fallback"><h1>Rayan Rahman / xt67</h1><p>Your browser could not start the 3D world. Enable hardware acceleration or try another WebGL-compatible browser. You can also explore the projects on GitHub.</p><a href="https://github.com/xt67">GitHub ↗</a></div>';}
 function frame(time){requestAnimationFrame(frame);const dt=document.hidden||pause?0:Math.min((time-last)/1000,.05);last=time;W.weather.tick(reduced?0:time/1000,W.camera);if(dialog.classList.contains('wardrobe-dialog'))return;if(island){island.tick(dt,keys,yaw,pitch,distance);return;}const {T,camera,avatar}=W;let moving=false;
- if(driving){const input={throttle:Number(keys.has('w')||keys.has('arrowup')),brake:Number(keys.has('s')||keys.has('arrowdown')),steer:Number(keys.has('a')||keys.has('arrowleft'))-Number(keys.has('d')||keys.has('arrowright'))};const old=game.state;game.state=stepCar(old,input,dt);const s=game.state;game.distance+=Math.hypot(s.x-old.x,s.z-old.z);game.elapsed+=dt;if(!s.offRoad)game.onRoad+=dt;game.clock+=dt;if(game.clock>=.1){game.clock-=.1;game.samples.push({time:Number(game.elapsed.toFixed(3)),...s,...input});}W.car.position.set(s.x,0,s.z);W.car.rotation.y=s.heading;const orbitRadius=distance*(innerWidth<700?.8:.65);const view=new T.Vector3(s.x+Math.sin(yaw)*Math.cos(pitch)*orbitRadius,Math.sin(pitch)*orbitRadius,s.z+Math.cos(yaw)*Math.cos(pitch)*orbitRadius);camera.position.lerp(view,reduced?1:1-Math.exp(-dt*5));camera.lookAt(s.x,0,s.z);$('#speed').textContent=(s.speed<0?'R ':'')+Math.round(Math.abs(s.speed)*3.6);$('#timer').textContent=Math.max(0,Math.ceil(45-game.elapsed));$('#drive-tip').textContent=s.offRoad?'Off track — steer back, or press R to reset':'↑ / W accelerate · ← → / A D steer · ↓ / S brake / reverse';if(game.elapsed>=45)finish();
+ if(driving){const input={throttle:Number(keys.has('w')||keys.has('arrowup')),brake:Number(keys.has('s')||keys.has('arrowdown')),steer:Number(keys.has('a')||keys.has('arrowleft'))-Number(keys.has('d')||keys.has('arrowright'))};const old=game.state;game.state=stepCar(old,input,dt);const s=game.state;game.distance+=Math.hypot(s.x-old.x,s.z-old.z);game.elapsed+=dt;if(!s.offRoad)game.onRoad+=dt;game.clock+=dt;if(game.clock>=.1){game.clock-=.1;game.samples.push({time:Number(game.elapsed.toFixed(3)),...s,...input});}W.car.position.set(s.x,0,s.z);W.car.rotation.y=s.heading;roll(W.car,s.speed,dt);const orbitRadius=distance*(innerWidth<700?.8:.65);const view=new T.Vector3(s.x+Math.sin(yaw)*Math.cos(pitch)*orbitRadius,Math.sin(pitch)*orbitRadius,s.z+Math.cos(yaw)*Math.cos(pitch)*orbitRadius);camera.position.lerp(view,reduced?1:1-Math.exp(-dt*5));camera.lookAt(s.x,0,s.z);$('#speed').textContent=(s.speed<0?'R ':'')+Math.round(Math.abs(s.speed)*3.6);$('#timer').textContent=Math.max(0,Math.ceil(45-game.elapsed));$('#drive-tip').textContent=s.offRoad?'Off track — steer back, or press R to reset':'↑ / W accelerate · ← → / A D steer · ↓ / S brake / reverse';if(game.elapsed>=45)finish();
  }else{
-  if(entered&&!dialog.open&&!touring&&!sailing){let dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),dz=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));if(dx||dz){const len=Math.hypot(dx,dz);const sx=dx/len,sz=dz/len;dx=sx*Math.cos(yaw)+sz*Math.sin(yaw);dz=-sx*Math.sin(yaw)+sz*Math.cos(yaw);}else if(target){const len=Math.hypot(target.x-player.x,target.z-player.z);if(len<.25){target=null;if(arrivalAction){const id=arrivalAction;arrivalAction=null;openPlace(id);}}else{dx=(target.x-player.x)/len;dz=(target.z-player.z)/len;}}
-   if(dx||dz){const nx=player.x+dx*6*dt,nz=player.z+dz*6*dt;const blocked=(x,z)=>W.town.blocked(x,z);if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz;avatar.rotation.y=Math.atan2(dx,dz);moving=true;}
+  if(entered&&!dialog.open&&!touring&&!sailing){let dx=Number(keys.has('d')||keys.has('arrowright'))-Number(keys.has('a')||keys.has('arrowleft')),dz=Number(keys.has('s')||keys.has('arrowdown'))-Number(keys.has('w')||keys.has('arrowup'));if(dx||dz){const len=Math.hypot(dx,dz);const sx=dx/len,sz=dz/len;dx=sx*Math.cos(yaw)+sz*Math.sin(yaw);dz=-sx*Math.sin(yaw)+sz*Math.cos(yaw);}else if(target){const len=Math.hypot(target.x-player.x,target.z-player.z);if(len<.16){target=itinerary.shift()||null;if(!target&&arrivalAction){const id=arrivalAction;arrivalAction=null;openPlace(id);}}else{dx=(target.x-player.x)/len;dz=(target.z-player.z)/len;}}
+   if(dx||dz){const speed=target?Math.min(4.35,Math.hypot(target.x-player.x,target.z-player.z)/Math.max(.001,dt)):4.35;
+     const wasX=player.x,wasZ=player.z,nx=player.x+dx*speed*dt,nz=player.z+dz*speed*dt;const blocked=(x,z)=>W.town.blocked(x,z);if(!blocked(nx,player.z))player.x=nx;if(!blocked(player.x,nz))player.z=nz;const delta=Math.atan2(dx,dz)-avatar.rotation.y;
+     avatar.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*(reduced?1:1-Math.exp(-dt*18));
+     moving=Math.hypot(player.x-wasX,player.z-wasZ)>.0001;
+     if(target&&!moving&&dt){target=null;arrivalAction=null;}
+   }
   }
   if(touring&&entered&&!dialog.open){
    const input={throttle:Number(keys.has('w')||keys.has('arrowup')),brake:Number(keys.has('s')||keys.has('arrowdown')),steer:Number(keys.has('a')||keys.has('arrowleft'))-Number(keys.has('d')||keys.has('arrowright'))};
@@ -210,17 +223,27 @@ function frame(time){requestAnimationFrame(frame);const dt=document.hidden||paus
     $('#travel-mode').textContent='SAILING · W / S forward & reverse · A / D steer';
   }
   avatar.visible=!touring;W.town.travelCar.visible=touring;W.town.travelCar.position.set(player.x,W.town.heightAt(player.x,player.z),player.z);W.town.travelCar.rotation.y=tourState.heading;
+  if(touring){
+    const car=W.town.travelCar,dx=Math.sin(tourState.heading),dz=Math.cos(tourState.heading);
+    const rise=W.town.heightAt(player.x+dx,player.z+dz)-W.town.heightAt(player.x-dx,player.z-dz);
+    car.rotation.order='YXZ';car.rotation.x=-Math.atan2(rise,2);roll(car,tourState.speed,dt);
+    if(!drag&&!reduced&&Math.abs(tourState.speed)>.4){
+      const diff=tourState.heading+Math.PI-yaw;
+      yaw+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*3.4));
+    }
+  }
   if(sailing)avatar.position.set(player.x-.56*Math.sin(boatState.heading),WATER_Y-.245,player.z-.56*Math.cos(boatState.heading));
   else avatar.position.set(player.x,W.town.heightAt(player.x,player.z)+(seated?.18:0),player.z);
-  W.marker.position.set(player.x,W.town.heightAt(player.x,player.z)+.01,player.z);
+  if(!overview&&!reduced)W.town.greet(player,time/1000);
+  W.marker.visible=overview;W.marker.position.set(player.x,avatar.position.y+.035,player.z);
   if(sipElapsed!==null){
     sipElapsed+=dt;
     if(sipElapsed>=CHAI_SECONDS||moving||sailing||touring||dialog.open||overview||flightTo)sipElapsed=null;
   }
   const sipping=sipElapsed!==null;
   $('#interface').classList.toggle('sipping',sipping);
-  W.animateAvatar(reduced?0:time/1000,moving&&!reduced?1:0,seated||sailing,sipping?sipElapsed/CHAI_SECONDS:null);W.destination.visible=!!target;if(target)W.destination.position.set(target.x,.51,target.z);
-  const zoom=innerWidth<700?1.4:1;const focus=entered&&!overview?new T.Vector3(player.x,sailing?WATER_Y+.90:W.town.heightAt(player.x,player.z)+1,player.z):new T.Vector3(0,0,-31);const offset=entered&&!overview?new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance*zoom):new T.Vector3(0,1,.8).normalize().multiplyScalar(Math.max(240,256/W.camera.aspect)*1.48);if(sailing&&!overview){
+  gait+=((moving?1:0)-gait)*(1-Math.exp(-dt*14)); W.animateAvatar(reduced?0:time/1000,reduced?0:gait,seated||sailing,sipping?sipElapsed/CHAI_SECONDS:null);W.destination.visible=!!target;if(target)W.destination.position.set(target.x,W.town.heightAt(target.x,target.z)+.035,target.z);
+  const zoom=(innerWidth<700?1.28:1)*(touring?1.36:1);const focus=entered&&!overview?new T.Vector3(player.x,sailing?WATER_Y+.90:W.town.heightAt(player.x,player.z)+1,player.z):entered?new T.Vector3(0,0,-31):new T.Vector3(-1.8,1.22,5.65);const offset=entered&&!overview?new T.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(distance*zoom):(!entered?new T.Vector3(2.6,1.15,4.75):new T.Vector3(0,1,.8).normalize().multiplyScalar(Math.max(240,256/W.camera.aspect)*1.48));if(sailing&&!overview){
     // Keep the lens in the channel while passing beneath a deck, including on approach.
     const gap=Math.min(...bridges.map(b=>Math.abs(player.z-b.z)-b.width/2));
     const near=1-T.MathUtils.smoothstep(gap,3,18);
@@ -230,11 +253,33 @@ function frame(time){requestAnimationFrame(frame);const dt=document.hidden||paus
     focus.set(player.x,avatar.position.y+1.28,player.z);
     offset.set(1.32,.48,2.13);
   }
-  if(!flightTo)camera.position.lerp(focus.clone().add(offset),reduced?1:1-Math.exp(-dt*3));camera.lookAt(focus);nearby=locations.find(l=>Math.hypot(player.x-l.x,player.z-l.z)<7);$('#area').textContent=sailing?riverLocation(player.z):nearby?nearby.name:(Math.abs(player.x)<8&&Math.abs(player.z)<8?'Arrival plaza':W.town.roadName(player.x,player.z));$('#nearby').style.display=nearby&&entered&&!dialog.open?'block':'none';if(nearby)$('#nearby').textContent=`E · ${nearby.id==='autocar'?'Explore the garage':`Explore ${nearby.name}`} ↗`;$('#map-player').setAttribute('cx',player.x);$('#map-player').setAttribute('cy',player.z);
+  // Pull the camera forward when a wall would hide the traveller.
+  if(!flightTo){
+    const desired=focus.clone().add(offset);
+    if(entered&&!overview&&!sailing&&distance<23){
+      let free=1;
+      for(const o of W.town.scenery.houses){
+        const vx=o.x-focus.x,vz=o.z-focus.z,dist=offset.x**2+offset.z**2;
+        const along=(vx*offset.x+vz*offset.z)/dist;
+        if(along<=0||along>1.8)continue;
+        const d2=(vx-along*offset.x)**2+(vz-along*offset.z)**2;
+        if(d2>=o.r**2)continue;
+        const near=along-Math.sqrt((o.r**2-d2)/dist);
+        if(focus.y+near*offset.y<o.height+2)free=Math.min(free,near-.04);
+      }
+      if(free<1){
+        desired.copy(focus).addScaledVector(offset,Math.max(.25,free));
+        desired.y+=Math.max(0,.55-free)*3.5;
+      }
+    }
+    camera.position.lerp(desired,reduced?1:1-Math.exp(-dt*(touring?6.5:5)));
+  }
+  camera.lookAt(focus);nearby=locations.find(l=>Math.hypot(player.x-l.x,player.z-l.z)<7);$('#area').textContent=sailing?riverLocation(player.z):nearby?nearby.name:(Math.abs(player.x)<8&&Math.abs(player.z)<8?'Arrival plaza':W.town.roadName(player.x,player.z));$('#nearby').style.display=nearby&&entered&&!dialog.open?'block':'none';if(nearby)$('#nearby').textContent=`E · ${nearby.id==='autocar'?'Explore the garage':`Explore ${nearby.name}`} ↗`;$('#map-player').setAttribute('cx',player.x);$('#map-player').setAttribute('cy',player.z);
   const atlas=entered&&(overview||distance>125);
-  const clip=atlas?2:.18;
+  const clip=atlas?2:Math.min(1.5,Math.max(.16,distance*.024));
   if(camera.near!==clip){camera.near=clip;camera.updateProjectionMatrix();}
-  W.scene.fog.near=atlas?camera.position.length()+80:210;W.scene.fog.far=atlas?W.scene.fog.near+350:550;
+  W.scene.fog.near=atlas?camera.position.length()+80:flightTo?210:Math.max(17,distance*1.7);
+  W.scene.fog.far=atlas?W.scene.fog.near+350:flightTo?550:W.scene.fog.near+128;
   for(const {button,center} of atlasLabels){
     const p=new T.Vector3(center[0],7,center[1]).project(camera);
     button.style.display=atlas&&p.z<1&&Math.abs(p.x)<.97&&Math.abs(p.y)<.95?'block':'none';
@@ -249,6 +294,6 @@ function frame(time){requestAnimationFrame(frame);const dt=document.hidden||paus
    W.camera.position.lerp(view,reduced?1:1-Math.exp(-dt*4));W.camera.lookAt(plane);
    if(time-departAt>(reduced?350:4000)){land();return;}
  }
- if(!reduced&&!document.hidden)W.animated.forEach((o,i)=>o.rotation.z+=dt*(i?1:.3));W.renderer.render(W.scene,W.camera);
+ if(!reduced&&!document.hidden)W.animated.forEach((o,i)=>o.rotation.z+=dt*(i?1:.3));W.updateLight();W.renderer.render(W.scene,W.camera);
 }
 
