@@ -43,8 +43,11 @@ export function cityHeight(kind,x,z){
   const limit=gulf
     ? 32.4+2.9*Math.cos(3*a-.38)+1.9*Math.sin(5*a)+1.15*Math.cos(8*a)
     : 32.8-2.6*Math.sin(3*a+1.6)+1.6*Math.sin(6*a-.3)+1.05*Math.cos(9*a);
-  const runway=ease(9,5,Math.abs(x+8))*ease(8,15,z);
-  const edge=r-Math.max(limit,33*runway)+.46*grain(x*.81,z*.81);
+  // Round the headland beyond the runway without cutting vertical strips
+  // into the sand. Blend the two radii over a broad arc of the coast.
+  const runway=ease(16,2,Math.abs(x+8))*ease(8,15,z);
+  const headland=limit+Math.max(0,32.8-limit)*runway;
+  const edge=r-headland+.46*grain(x*.81,z*.81);
   const beach=3.6+1.35*Math.sin(4*a+.5)+.56*Math.cos(9*a);
   const slope=2.69*ease(-beach,beach,edge)+.21*Math.max(0,edge-beach);
   const hill=(cx,cz,w,d,h)=>h*Math.exp(-(((x-cx)/w)**2+((z-cz+.23*(x-cx))/d)**2));

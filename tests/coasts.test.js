@@ -37,3 +37,13 @@ test('the marina opens into the Gulf, and the landing strips, viewpoints and tea
     for(let z=10;z<=25;z+=.25)assert.ok(Math.abs(cityHeight(feature,-8,z)+.075)<.05);
   }
 });
+
+test('sand beyond both runways has a continuous cross slope',()=>{
+  for(const kind of ['qatar','jamshedpur']){
+    for(let z=26;z<38;z+=.25){
+      for(let x=-19;x<5;x+=.1){
+        assert.ok(Math.abs(cityHeight(kind,x+.1,z)-cityHeight(kind,x,z))<.12);
+      }
+    }
+  }
+});

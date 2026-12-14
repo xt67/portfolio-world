@@ -60,7 +60,7 @@ export function exploreDestination(W,name,returnHome,setView){
   aerial.onclick=()=>{
     cancelWalk();
     if(vista===overhead){setVista(null);setView(0,.32,7.8);}
-    else {setVista(overhead);setView(-.32,1.03,116);}
+    else {setVista(overhead);setView(-.32,1.03,128);}
   };
   function place([x,z],yaw,view=null){
     cancelWalk();cupTime=0;setVista(view?.aim||null);
