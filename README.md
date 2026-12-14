@@ -1,6 +1,8 @@
 <h1 align="center">Rayan Rahman · Portfolio World</h1>
 <p align="center"><a href="https://portfolio-world-three.vercel.app"><b>Explore the island ↗</b></a></p>
 
+![Arrival plaza in the interactive portfolio](https://github.com/user-attachments/assets/fc27cb42-33de-440e-a368-e10447ba3386)
+
 Walk through a Three.js island to discover AURORA, AutoCar-Sim, CASS and Pune Air Quality Sentinel.
 
 **Move** with WASD, arrow keys or touch controls. Click the ground to walk to a spot.
